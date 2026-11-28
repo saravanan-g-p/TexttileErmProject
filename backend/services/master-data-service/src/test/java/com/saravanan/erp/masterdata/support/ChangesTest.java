@@ -1,4 +1,4 @@
-package com.saravanan.erp.masterdata.organisation;
+package com.saravanan.erp.masterdata.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
