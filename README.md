@@ -5,22 +5,35 @@ This repository holds Release 1, built phase by phase from the approved designs:
 
 - Phase 1 business analysis, Phase 2 architecture (its decision record is authoritative) and Phase 3 data
   design Revision 2. Links are in [docs/adr/0001-phase-4-scaffold.md](docs/adr/0001-phase-4-scaffold.md).
+- Slice 1, organisation and locations: [docs/adr/0002-organisation-and-locations.md](docs/adr/0002-organisation-and-locations.md).
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
 | `backend/` | Maven multi-module build (Java 25, Spring Boot 4.2, Spring Cloud 2026.0) |
-| `backend/platform/platform-core` | UUIDv7 ids, IST business calendar, correlation ids, default-deny security, and the shared Flyway technical tables |
-| `backend/platform/platform-test` | Testcontainers MySQL 8.4 provisioned exactly like production, plus the checks every service schema must pass |
+| `backend/platform/platform-core` | UUIDv7 ids, IST business calendar, correlation ids, OIDC resource-server and default-deny security, Problem Details errors, ETag checks, outbox and audit writers, and the shared Flyway technical tables |
+| `backend/platform/platform-test` | Testcontainers MySQL 8.4 provisioned exactly like production, a local OIDC issuer that signs test tokens, and the checks every service schema must pass |
 | `backend/gateway/api-gateway` | Spring Cloud Gateway (Server Web MVC): routes `/api/{service}/v1/**` |
 | `backend/services/*` | `master-data-service`, `purchase-service`, `inventory-sales-service`, `finance-reporting-service` (decision A1) |
 | `frontend/` | Angular 22 workspace with Native Federation: `shell` host and `pos` remote |
 | `infra/mysql/` | Schema and user provisioning template used by both Compose and the integration tests |
 | `docker-compose.yml` | MySQL, the four services, the gateway and the web front end |
 
-Business tables are not in this step. Each one arrives with its vertical slice, following the Phase 3
-Flyway plan (Section 9.1).
+Business tables arrive one vertical slice at a time, following the Phase 3 Flyway plan (Section 9.1). So far:
+legal entities, tax registrations and locations in `master-data-service`.
+
+## APIs so far
+
+All under `/api/master-data/v1` through the gateway. Callers need a bearer token from the OpenID Connect issuer
+in `ERP_OIDC_ISSUER_URI`; without one configured, every API call answers 401. Writes also need a permission in
+the token's `permissions` claim. Updates need `If-Match` with the ETag from the last read.
+
+| Resource | Operations | Write permission |
+| --- | --- | --- |
+| `/legal-entities` | list, get, create, update name, `:deactivate`, `:activate` | `org.legal-entity.manage` |
+| `/tax-registrations` | list, get, create, update type and end date | `org.tax-registration.manage` |
+| `/locations` | paged search, get, create site (sub-locations follow), update, `:deactivate`, `:activate` | `org.location.manage` |
 
 ## Run it
 
