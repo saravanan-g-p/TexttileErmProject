@@ -1,0 +1,17 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Build output
+backend/**/target/
+frontend/dist/
+frontend/.angular/
+frontend/node_modules/
+frontend/coverage/
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
