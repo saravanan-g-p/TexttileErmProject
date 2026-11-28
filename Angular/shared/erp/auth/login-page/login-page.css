@@ -1,0 +1,38 @@
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--erp-space-5);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, var(--erp-color-primary-subtle), transparent 60%),
+    var(--erp-color-bg);
+}
+
+.panel {
+  display: grid;
+  gap: var(--erp-space-4);
+  width: min(400px, 100%);
+  padding: var(--erp-space-6);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  font-weight: var(--erp-weight-semibold);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-color-primary);
+  color: var(--erp-color-on-primary);
+  font-size: var(--erp-text-sm);
+}
+
+h1 {
+  font-size: var(--erp-text-2xl);
+}

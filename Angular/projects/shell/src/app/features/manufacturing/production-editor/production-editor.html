@@ -1,0 +1,285 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/manufacturing/orders">Production orders</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? 'New production order' }}</h1>
+        @if (doc.record(); as o) {
+          <erp-status [value]="o.status" />
+        }
+      </div>
+    </div>
+    @if (doc.record(); as o) {
+      <div class="erp-actions">
+        @if (o.status === 'DRAFT' && canManage()) {
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy()"
+            (click)="release()"
+          >
+            Release
+          </button>
+        }
+        @if (o.status === 'IN_PROGRESS' && canComplete()) {
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy()"
+            (click)="complete()"
+          >
+            Complete
+          </button>
+        }
+        @if ((o.status === 'DRAFT' || o.status === 'RELEASED') && canManage()) {
+          <button
+            type="button"
+            class="erp-btn erp-btn-danger"
+            [disabled]="doc.busy()"
+            (click)="cancel()"
+          >
+            Cancel
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (doc.record(); as o) {
+    <div class="erp-card">
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>Unit</dt>
+          <dd class="erp-mono">{{ o.locationCode }}</dd>
+        </div>
+        <div>
+          <dt>Output</dt>
+          <dd>
+            <span class="erp-mono">{{ o.outputSku }}</span> {{ o.outputName }}
+          </dd>
+        </div>
+        <div>
+          <dt>Planned</dt>
+          <dd>{{ o.plannedQuantity | qty }}</dd>
+        </div>
+        <div>
+          <dt>Piece rate</dt>
+          <dd>{{ o.pieceRate | money }}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{{ o.createdAt | erpDateTime }}</dd>
+        </div>
+        @if (o.status === 'COMPLETED') {
+          <div>
+            <dt>Made</dt>
+            <dd>{{ o.completedQuantity | qty }}</dd>
+          </div>
+          <div>
+            <dt>Material cost</dt>
+            <dd>{{ o.materialCost | money }}</dd>
+          </div>
+          <div>
+            <dt>Labour cost</dt>
+            <dd>{{ o.labourCost | money }}</dd>
+          </div>
+          <div>
+            <dt>Unit cost</dt>
+            <dd>
+              <strong>{{ o.unitCost | money }}</strong>
+            </dd>
+          </div>
+          <div>
+            <dt>Completed</dt>
+            <dd>{{ o.completedAt | erpDateTime }}</dd>
+          </div>
+        }
+        <div class="erp-grid-wide">
+          <dt>Remarks</dt>
+          <dd>{{ o.remarks }}</dd>
+        </div>
+      </dl>
+      @if (o.outputLabels.length) {
+        <div class="erp-card-body">
+          <p class="erp-label">Labels issued for the finished pieces</p>
+          <div class="erp-units">
+            @for (l of o.outputLabels; track l) {
+              <span class="erp-unit-chip erp-mono">{{ l }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h2>Materials</h2>
+        @if (issuing()) {
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy()"
+            (click)="issueMaterials()"
+          >
+            Issue materials
+          </button>
+        }
+      </div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Planned</th>
+              <th scope="col" class="erp-num">Issued</th>
+              <th scope="col" class="erp-num">Issued value</th>
+              @if (issuing()) {
+                <th scope="col">Issue now</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of o.components; track c.id) {
+              <tr>
+                <td class="erp-line-item">
+                  <span class="erp-mono">{{ c.sku }}</span> {{ c.productName }}
+                </td>
+                <td class="erp-num">{{ c.plannedQuantity | qty }} {{ c.stockUom }}</td>
+                <td class="erp-num">{{ c.issuedQuantity | qty }}</td>
+                <td class="erp-num">{{ c.issuedValue | money }}</td>
+                @if (issuing()) {
+                  <td>
+                    @for (k of [issueKey()]; track k) {
+                      @if (c.trackingMode === 'NONE') {
+                        <input
+                          class="erp-input erp-input-num"
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          [attr.aria-label]="'Quantity to issue of ' + c.sku"
+                          [(ngModel)]="issue(c.id).quantity"
+                        />
+                      } @else {
+                        <erp-unit-picker
+                          [locationId]="o.locationId"
+                          [variantId]="c.variantId"
+                          [allowCut]="c.trackingMode !== 'PIECE'"
+                          (selection)="issue(c.id).picked = $event"
+                        />
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (!id) {
+    <div class="erp-card">
+      <div class="erp-card-body erp-grid">
+        <div class="erp-field">
+          <label for="mo-site">Manufacturing unit</label>
+          <erp-lookup inputId="mo-site" [source]="sites" [(ngModel)]="head.locationId" />
+        </div>
+        <div class="erp-field">
+          <label for="mo-output">Product to make</label>
+          <erp-lookup inputId="mo-output" [source]="variants" [(ngModel)]="head.outputVariantId" />
+        </div>
+        <div class="erp-field">
+          <label for="mo-qty">Planned quantity</label>
+          <input
+            id="mo-qty"
+            class="erp-input erp-input-num"
+            type="number"
+            min="0"
+            step="1"
+            [(ngModel)]="head.plannedQuantity"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="mo-rate">Piece rate (labour per piece)</label>
+          <input
+            id="mo-rate"
+            class="erp-input erp-input-num"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="head.pieceRate"
+          />
+        </div>
+        <div class="erp-field erp-grid-wide">
+          <label for="mo-remarks">Remarks</label>
+          <input id="mo-remarks" class="erp-input" maxlength="500" [(ngModel)]="head.remarks" />
+        </div>
+      </div>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-header"><h2>Planned materials</h2></div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Quantity</th>
+              <th scope="col"><span class="erp-visually-hidden">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of components(); track c.variantId; let i = $index) {
+              <tr>
+                <td class="erp-line-item">{{ c.label }}</td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    [attr.aria-label]="'Quantity of ' + c.label"
+                    [(ngModel)]="c.quantity"
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-ghost erp-btn-sm"
+                    (click)="remove(i)"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+            <tr>
+              <td colspan="3">
+                <label class="erp-visually-hidden" for="mo-add">Add material</label>
+                @for (k of [pickerKey()]; track k) {
+                  <erp-lookup
+                    inputId="mo-add"
+                    placeholder="Add fabric or trim"
+                    [source]="variants"
+                    (picked)="add($event)"
+                  />
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    @if (canManage()) {
+      <div class="erp-actions">
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="
+            doc.busy() || !components().length || !head.outputVariantId || !head.plannedQuantity
+          "
+          (click)="save()"
+        >
+          Create order
+        </button>
+      </div>
+    }
+  }
+</section>

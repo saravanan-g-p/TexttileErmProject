@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.result {
+  display: grid;
+  gap: var(--erp-space-3);
+  justify-items: start;
+}
+
+.modes {
+  display: flex;
+  gap: var(--erp-space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

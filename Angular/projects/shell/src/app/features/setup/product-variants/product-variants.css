@@ -1,0 +1,13 @@
+.code {
+  display: inline-block;
+  margin-right: var(--erp-space-2);
+}
+
+.code.off {
+  color: var(--erp-color-text-subtle);
+  text-decoration: line-through;
+}
+
+.add {
+  border-top: 1px solid var(--erp-color-border);
+}

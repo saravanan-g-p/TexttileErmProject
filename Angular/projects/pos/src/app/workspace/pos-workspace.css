@@ -1,12 +1,15 @@
 .workspace {
   display: grid;
-  gap: var(--erp-space-5);
-  max-width: 960px;
+  gap: var(--erp-space-4);
+  max-width: 1440px;
 }
 
 .header {
-  display: grid;
-  gap: var(--erp-space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--erp-space-4);
 }
 
 h1 {
@@ -14,35 +17,40 @@ h1 {
   letter-spacing: -0.02em;
 }
 
-.subtitle {
-  color: var(--erp-color-text-muted);
-}
-
-.status {
+.site {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--erp-space-3);
-  align-items: start;
-  padding: var(--erp-space-5);
-  background: var(--erp-color-surface);
-  border: 1px solid var(--erp-color-border);
-  border-radius: var(--erp-radius-lg);
-}
-
-.status-dot {
-  width: 10px;
-  height: 10px;
-  margin-top: 0.45em;
-  border-radius: 50%;
-  background: var(--erp-color-warning);
-}
-
-.status-title {
-  font-weight: var(--erp-weight-semibold);
-}
-
-.status-body {
-  margin-top: var(--erp-space-1);
-  color: var(--erp-color-text-muted);
+  gap: var(--erp-space-1);
+  min-width: 240px;
   font-size: var(--erp-text-sm);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--erp-space-1);
+  border-bottom: 1px solid var(--erp-color-border);
+}
+
+.tabs a {
+  padding: var(--erp-space-2) var(--erp-space-4);
+  border-bottom: 2px solid transparent;
+  color: var(--erp-color-text-muted);
+  font-weight: var(--erp-weight-semibold);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--erp-color-text);
+}
+
+.tabs a.is-active {
+  border-bottom-color: var(--erp-color-primary);
+  color: var(--erp-color-primary);
+}
+
+@media print {
+  .header,
+  .tabs {
+    display: none;
+  }
 }

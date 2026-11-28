@@ -1,0 +1,106 @@
+<section class="erp-card">
+  <header class="erp-card-header">
+    <h2>Variants</h2>
+    <span class="erp-muted">{{ variants().length }} variants</span>
+  </header>
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th scope="col">SKU</th>
+          <th scope="col">Size</th>
+          <th scope="col">Colour</th>
+          <th scope="col" class="erp-num">MRP</th>
+          <th scope="col">Barcodes</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="erp-visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of variants(); track v.id) {
+          <tr>
+            <td class="erp-mono">{{ v.sku }}</td>
+            <td>{{ v.sizeCode }}</td>
+            <td>{{ v.colourCode }}</td>
+            <td class="erp-num">{{ v.mrp | money }}</td>
+            <td>
+              @for (b of v.barcodes; track b.code) {
+                <span class="erp-mono code" [class.off]="!b.active" [title]="b.barcodeType">{{
+                  b.code
+                }}</span>
+              }
+            </td>
+            <td><erp-status [value]="v.active" /></td>
+            <td>
+              <span class="erp-actions">
+                @if (canManage) {
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-sm"
+                    [disabled]="busy()"
+                    (click)="setMrp(v)"
+                  >
+                    MRP
+                  </button>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-sm"
+                    [disabled]="busy()"
+                    (click)="toggle(v)"
+                  >
+                    {{ v.active ? 'Deactivate' : 'Activate' }}
+                  </button>
+                }
+                @if (canBarcode) {
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-sm"
+                    [disabled]="busy()"
+                    (click)="issueBarcode(v)"
+                  >
+                    Issue barcode
+                  </button>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-sm erp-btn-ghost"
+                    [disabled]="busy()"
+                    (click)="vendorBarcode(v)"
+                  >
+                    Vendor barcode
+                  </button>
+                }
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (canManage) {
+    <form class="erp-card-body erp-toolbar add" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <div class="erp-field">
+        <label for="v-sku" class="erp-required">SKU</label>
+        <input id="v-sku" class="erp-input" formControlName="sku" />
+      </div>
+      <div class="erp-field">
+        <label for="v-size">Size</label>
+        <input id="v-size" class="erp-input" formControlName="sizeCode" />
+      </div>
+      <div class="erp-field">
+        <label for="v-colour">Colour</label>
+        <input id="v-colour" class="erp-input" formControlName="colourCode" />
+      </div>
+      <div class="erp-field">
+        <label for="v-mrp">MRP</label>
+        <input
+          id="v-mrp"
+          class="erp-input erp-input-num"
+          type="number"
+          step="0.01"
+          formControlName="mrp"
+        />
+      </div>
+      <button type="submit" class="erp-btn erp-btn-primary" [disabled]="busy()">Add variant</button>
+    </form>
+  }
+</section>

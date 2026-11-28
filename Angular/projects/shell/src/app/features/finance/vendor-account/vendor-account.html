@@ -1,0 +1,134 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/finance/vendors">Vendor balances</a></p>
+      <h1>{{ ledger()?.vendorName ?? 'Vendor account' }}</h1>
+    </div>
+    @if (canPay()) {
+      <div class="erp-actions">
+        <button type="button" class="erp-btn" [disabled]="busy()" (click)="applyCredits()">
+          Apply credits
+        </button>
+        <a
+          class="erp-btn erp-btn-primary"
+          routerLink="/finance/payments/new"
+          [queryParams]="{ vendorId }"
+          >Record payment</a
+        >
+      </div>
+    }
+  </header>
+
+  <div class="erp-card">
+    <div class="erp-card-header"><h2>Open invoices</h2></div>
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th scope="col">Invoice</th>
+            <th scope="col">Vendor invoice</th>
+            <th scope="col">Date</th>
+            <th scope="col">Due</th>
+            <th scope="col" class="erp-num">Total</th>
+            <th scope="col" class="erp-num">Settled</th>
+            <th scope="col" class="erp-num">Outstanding</th>
+            <th scope="col" class="erp-num">Days overdue</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of open(); track i.invoiceId) {
+            <tr>
+              <td class="erp-mono">
+                <a [routerLink]="['/purchasing/invoices', i.invoiceId]">{{ i.number }}</a>
+              </td>
+              <td class="erp-mono">{{ i.vendorInvoiceNo }}</td>
+              <td>{{ i.invoiceDate | erpDate }}</td>
+              <td>{{ i.dueDate | erpDate }}</td>
+              <td class="erp-num">{{ i.total | money }}</td>
+              <td class="erp-num">{{ i.settled | money }}</td>
+              <td class="erp-num">{{ i.outstanding | money }}</td>
+              <td class="erp-num">{{ i.daysOverdue > 0 ? i.daysOverdue : '' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="erp-muted">Nothing outstanding.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="erp-card">
+    <div class="erp-card-header">
+      <h2>Statement</h2>
+      <div class="erp-actions">
+        <label class="erp-visually-hidden" for="va-from">From</label>
+        <input
+          id="va-from"
+          class="erp-input"
+          type="date"
+          [(ngModel)]="range.from"
+          (ngModelChange)="load()"
+        />
+        <label class="erp-visually-hidden" for="va-to">To</label>
+        <input
+          id="va-to"
+          class="erp-input"
+          type="date"
+          [(ngModel)]="range.to"
+          (ngModelChange)="load()"
+        />
+        <button
+          type="button"
+          class="erp-btn erp-btn-sm"
+          [disabled]="!ledger()"
+          (click)="download()"
+        >
+          Download CSV
+        </button>
+      </div>
+    </div>
+    @if (ledger(); as l) {
+      <div class="erp-table-wrap">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Type</th>
+              <th scope="col">Document</th>
+              <th scope="col">Reference</th>
+              <th scope="col" class="erp-num">Debit (paid / adjusted)</th>
+              <th scope="col" class="erp-num">Credit (owed)</th>
+              <th scope="col" class="erp-num">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="6" class="erp-muted">Opening balance</td>
+              <td class="erp-num">{{ l.openingBalance | money }}</td>
+            </tr>
+            @for (e of l.entries; track $index) {
+              <tr>
+                <td>{{ e.entryDate | erpDate }}</td>
+                <td>{{ e.entryType | humanize }}</td>
+                <td class="erp-mono">{{ e.documentNumber }}</td>
+                <td class="erp-mono">{{ e.reference }}</td>
+                <td class="erp-num">{{ e.debit || null | money }}</td>
+                <td class="erp-num">{{ e.credit || null | money }}</td>
+                <td class="erp-num">{{ e.balance | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="erp-doc-totals">
+        <span>Debits {{ l.totalDebit | money }}</span>
+        <span>Credits {{ l.totalCredit | money }}</span>
+        <span
+          >Closing balance <strong>{{ l.closingBalance | money }}</strong></span
+        >
+      </div>
+    }
+  </div>
+</section>

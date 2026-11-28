@@ -1,0 +1,36 @@
+<div class="picker">
+  <input
+    class="erp-input"
+    placeholder="Scan or type a label, then Enter"
+    aria-label="Scan a label"
+    [(ngModel)]="scan"
+    (keydown.enter)="$event.preventDefault(); scanned()"
+  />
+  @if (loading()) {
+    <span class="erp-hint">Loading stock…</span>
+  } @else if (!rows().length) {
+    <span class="erp-hint">None on hand here.</span>
+  } @else {
+    <div class="erp-units">
+      @for (r of rows(); track r.stockUnitId) {
+        <label class="erp-unit-chip">
+          <input type="checkbox" [(ngModel)]="r.picked" (ngModelChange)="emit()" />
+          <span class="erp-mono">{{ r.label }}</span> · {{ r.quantity | qty }} {{ r.stockUom }}
+          @if (allowCut() && r.picked) {
+            <input
+              class="cut"
+              type="number"
+              min="0"
+              step="0.001"
+              [max]="r.quantity"
+              [attr.aria-label]="'Quantity to take from ' + r.label"
+              [(ngModel)]="r.take"
+              (ngModelChange)="emit()"
+            />
+          }
+        </label>
+      }
+    </div>
+    <span class="erp-hint">Picked: {{ total() | qty }}</span>
+  }
+</div>

@@ -1,0 +1,95 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Reports</p>
+      <h1>{{ def.title }}</h1>
+      <p class="erp-muted">{{ def.description }}</p>
+    </div>
+    <button type="button" class="erp-btn" [disabled]="!rows().length" (click)="download()">
+      Download CSV
+    </button>
+  </header>
+
+  @if (def.filters.length) {
+    <div class="erp-toolbar">
+      @if (has('range')) {
+        <div class="erp-field">
+          <label for="rep-from">From</label>
+          <input
+            id="rep-from"
+            class="erp-input"
+            type="date"
+            [(ngModel)]="filters['from']"
+            (ngModelChange)="load()"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="rep-to">To</label>
+          <input
+            id="rep-to"
+            class="erp-input"
+            type="date"
+            [(ngModel)]="filters['to']"
+            (ngModelChange)="load()"
+          />
+        </div>
+      }
+      @if (has('asOf')) {
+        <div class="erp-field">
+          <label for="rep-asof">As of</label>
+          <input
+            id="rep-asof"
+            class="erp-input"
+            type="date"
+            [(ngModel)]="filters['asOf']"
+            (ngModelChange)="load()"
+          />
+        </div>
+      }
+      @if (has('site')) {
+        <div class="erp-field">
+          <label for="rep-site">Site</label>
+          <erp-lookup
+            inputId="rep-site"
+            [source]="sites"
+            placeholder="All sites"
+            [(ngModel)]="filters['locationId']"
+            (ngModelChange)="load()"
+          />
+        </div>
+      }
+      @if (has('vendor')) {
+        <div class="erp-field">
+          <label for="rep-vendor">Vendor</label>
+          <erp-lookup
+            inputId="rep-vendor"
+            [source]="vendors"
+            placeholder="All vendors"
+            [(ngModel)]="filters['vendorId']"
+            (ngModelChange)="load()"
+          />
+        </div>
+      }
+    </div>
+  }
+
+  @if (totals().length) {
+    <div class="erp-stats">
+      @for (t of totals(); track t.label) {
+        <div class="erp-card erp-stat">
+          <span class="erp-eyebrow">{{ t.label }}</span>
+          <span class="erp-stat-value">{{ show(t) }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="erp-card">
+    <erp-data-table
+      [columns]="columns()"
+      [rows]="rows()"
+      [loading]="loading()"
+      emptyText="Nothing in this period."
+    />
+  </div>
+</section>

@@ -1,0 +1,265 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/purchasing/invoices">Purchase invoices</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? (id ? 'Draft invoice' : 'Enter vendor invoice') }}</h1>
+        @if (doc.record(); as inv) {
+          <erp-status [value]="inv.status" />
+          <erp-status [value]="inv.matchStatus" />
+        }
+      </div>
+    </div>
+    @if (doc.record(); as inv) {
+      @if (inv.status === 'DRAFT' && editable()) {
+        <div class="erp-actions">
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy() || (inv.matchStatus !== 'MATCHED' && !canOverride())"
+            (click)="post()"
+          >
+            Post invoice
+          </button>
+          <button
+            type="button"
+            class="erp-btn erp-btn-danger"
+            [disabled]="doc.busy()"
+            (click)="cancel()"
+          >
+            Cancel
+          </button>
+        </div>
+      }
+    }
+  </header>
+
+  @if (doc.record(); as inv) {
+    @if (inv.matchNotes) {
+      <div class="erp-alert" [class.erp-alert-danger]="inv.matchStatus !== 'MATCHED'">
+        {{ inv.matchNotes }}
+        @if (inv.status === 'DRAFT' && !canOverride()) {
+          A purchase approver must post this invoice.
+        }
+      </div>
+    }
+    @if (inv.overrideReason) {
+      <div class="erp-alert erp-alert-info">Posted with override: {{ inv.overrideReason }}</div>
+    }
+  }
+
+  <div class="erp-card">
+    <div class="erp-card-body erp-grid">
+      <div class="erp-field">
+        <label for="inv-vendor">Vendor</label>
+        <erp-lookup
+          inputId="inv-vendor"
+          [source]="vendors"
+          [ngModel]="head.vendorId"
+          (ngModelChange)="vendorPicked($event)"
+          [disabled]="!editable() || !!id"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="inv-site">Billed to site</label>
+        <erp-lookup
+          inputId="inv-site"
+          [source]="sites"
+          [(ngModel)]="head.locationId"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="inv-no">Vendor invoice no.</label>
+        <input
+          id="inv-no"
+          class="erp-input"
+          maxlength="50"
+          required
+          [(ngModel)]="head.vendorInvoiceNo"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="inv-date">Invoice date</label>
+        <input
+          id="inv-date"
+          class="erp-input"
+          type="date"
+          required
+          [(ngModel)]="head.invoiceDate"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="inv-tax">Tax amount</label>
+        <input
+          id="inv-tax"
+          class="erp-input erp-input-num"
+          type="number"
+          min="0"
+          step="0.01"
+          [(ngModel)]="head.taxAmount"
+          [disabled]="!editable()"
+        />
+        <span class="erp-hint">Type the tax shown on the vendor's invoice.</span>
+      </div>
+      <div class="erp-field">
+        <label for="inv-other">Other charges</label>
+        <input
+          id="inv-other"
+          class="erp-input erp-input-num"
+          type="number"
+          min="0"
+          step="0.01"
+          [(ngModel)]="head.otherCharges"
+          [disabled]="!editable()"
+        />
+      </div>
+      @if (doc.record()?.dueDate; as due) {
+        <div class="erp-field">
+          <span class="erp-label">Due on</span>
+          <span>{{ due | erpDate }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="erp-card">
+    <div class="erp-card-header">
+      <h2>{{ editable() ? 'Received goods to bill' : 'Billed lines' }}</h2>
+    </div>
+    <div class="erp-table-wrap">
+      @if (editable()) {
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col"><span class="erp-visually-hidden">Bill</span></th>
+              <th scope="col">GRN</th>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Open</th>
+              <th scope="col" class="erp-num">Billed qty</th>
+              <th scope="col" class="erp-num">Received price</th>
+              <th scope="col" class="erp-num">Billed price</th>
+              <th scope="col" class="erp-num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lines(); track l.grnLineId) {
+              <tr>
+                <td>
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'Bill ' + l.sku + ' from ' + l.grnNumber"
+                    [(ngModel)]="l.include"
+                  />
+                </td>
+                <td class="erp-mono">
+                  {{ l.grnNumber }}
+                  <div class="erp-hint">{{ l.receivedDate | erpDate }}</div>
+                </td>
+                <td>
+                  <span class="erp-mono">{{ l.sku }}</span> {{ l.productName }}
+                </td>
+                <td class="erp-num">{{ l.openQuantity | qty }}</td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    [attr.aria-label]="'Billed quantity of ' + l.sku"
+                    [(ngModel)]="l.quantity"
+                    [disabled]="!l.include"
+                  />
+                </td>
+                <td class="erp-num">{{ l.unitPrice | money }}</td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [attr.aria-label]="'Billed price of ' + l.sku"
+                    [(ngModel)]="l.price"
+                    [disabled]="!l.include"
+                  />
+                </td>
+                <td class="erp-num">{{ amount(l) | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (loadingLines()) {
+          <div class="erp-empty">Loading received goods…</div>
+        } @else if (!lines().length) {
+          <div class="erp-empty">
+            {{
+              head.vendorId
+                ? 'No posted receipts from this vendor are waiting for an invoice.'
+                : 'Choose the vendor first.'
+            }}
+          </div>
+        }
+      } @else if (doc.record(); as inv) {
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">GRN</th>
+              <th scope="col">SKU</th>
+              <th scope="col" class="erp-num">Quantity</th>
+              <th scope="col" class="erp-num">Ordered at</th>
+              <th scope="col" class="erp-num">Received at</th>
+              <th scope="col" class="erp-num">Billed at</th>
+              <th scope="col" class="erp-num">Amount</th>
+              <th scope="col">Match</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of inv.lines; track l.id) {
+              <tr>
+                <td class="erp-mono">{{ l.grnNumber }}</td>
+                <td class="erp-mono">{{ l.sku }}</td>
+                <td class="erp-num">{{ l.quantity | qty }}</td>
+                <td class="erp-num">{{ l.orderPrice | money }}</td>
+                <td class="erp-num">{{ l.grnPrice | money }}</td>
+                <td class="erp-num">{{ l.unitPrice | money }}</td>
+                <td class="erp-num">{{ l.amount | money }}</td>
+                <td><erp-status [value]="l.matchResult" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <div class="erp-doc-totals">
+      @if (editable()) {
+        <span>Goods {{ taxable() | money }}</span>
+        <span
+          >Total <strong>{{ total() | money }}</strong></span
+        >
+      } @else if (doc.record(); as inv) {
+        <span>Goods {{ inv.taxableAmount | money }}</span>
+        <span>Tax {{ inv.taxAmount | money }}</span>
+        <span>Other {{ inv.otherCharges | money }}</span>
+        <span
+          >Total <strong>{{ inv.total | money }}</strong></span
+        >
+      }
+    </div>
+  </div>
+
+  @if (editable()) {
+    <div class="erp-actions">
+      <button
+        type="button"
+        class="erp-btn erp-btn-primary"
+        [disabled]="doc.busy() || !head.vendorInvoiceNo"
+        (click)="save()"
+      >
+        {{ id ? 'Save and match again' : 'Save and match' }}
+      </button>
+      <a class="erp-btn erp-btn-ghost" routerLink="/purchasing/invoices">Back to list</a>
+    </div>
+  }
+</section>

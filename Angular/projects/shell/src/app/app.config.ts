@@ -7,6 +7,7 @@ import { FederationManifest, RuntimeConfig } from './core/config/runtime-config'
 import { REMOTE_MODULE_LOADER, RemoteModuleLoader } from './core/federation/remote-routes';
 import { availableModules } from './core/federation/shell-modules';
 import { correlationIdInterceptor } from './core/http/correlation-id.interceptor';
+import { authInterceptor } from '@erp/shared';
 
 export interface ShellStartup {
   readonly config: RuntimeConfig;
@@ -22,7 +23,7 @@ export function createAppConfig(startup: ShellStartup): ApplicationConfig {
       { provide: FEDERATION_MANIFEST, useValue: startup.manifest },
       { provide: REMOTE_MODULE_LOADER, useValue: startup.loadRemoteModule },
       provideRouter(buildRoutes(availableModules(startup.manifest)), withComponentInputBinding()),
-      provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor])),
+      provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor, authInterceptor])),
     ],
   };
 }

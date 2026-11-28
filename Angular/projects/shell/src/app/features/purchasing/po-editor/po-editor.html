@@ -1,0 +1,288 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/purchasing/orders">Purchase orders</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? (id ? 'Draft order' : 'New purchase order') }}</h1>
+        @if (doc.record(); as order) {
+          <erp-status [value]="order.status" />
+        }
+      </div>
+    </div>
+    @if (doc.record(); as order) {
+      <div class="erp-actions">
+        @switch (order.status) {
+          @case ('DRAFT') {
+            @if (canManage()) {
+              <button
+                type="button"
+                class="erp-btn erp-btn-primary"
+                [disabled]="doc.busy()"
+                (click)="act('submit', 'Sent for approval.')"
+              >
+                Submit for approval
+              </button>
+              <button
+                type="button"
+                class="erp-btn erp-btn-danger"
+                [disabled]="doc.busy()"
+                (click)="withReason('cancel', 'Cancel order', 'Order cancelled.')"
+              >
+                Cancel order
+              </button>
+            }
+          }
+          @case ('SUBMITTED') {
+            @if (canApprove()) {
+              <button
+                type="button"
+                class="erp-btn erp-btn-primary"
+                [disabled]="doc.busy()"
+                (click)="act('approve', 'Order approved.')"
+              >
+                Approve
+              </button>
+            }
+            <button
+              type="button"
+              class="erp-btn"
+              [disabled]="doc.busy()"
+              (click)="act('reopen', 'Order back to draft.')"
+            >
+              Back to draft
+            </button>
+            <button
+              type="button"
+              class="erp-btn erp-btn-danger"
+              [disabled]="doc.busy()"
+              (click)="withReason('cancel', 'Cancel order', 'Order cancelled.')"
+            >
+              Cancel order
+            </button>
+          }
+          @case ('APPROVED') {
+            @if (canReceive()) {
+              <a
+                class="erp-btn erp-btn-primary"
+                routerLink="/purchasing/grns/new"
+                [queryParams]="{ orderId: order.id }"
+                >Receive goods</a
+              >
+            }
+            @if (canApprove()) {
+              <button
+                type="button"
+                class="erp-btn erp-btn-danger"
+                [disabled]="doc.busy()"
+                (click)="withReason('cancel', 'Cancel order', 'Order cancelled.')"
+              >
+                Cancel order
+              </button>
+            }
+          }
+          @case ('PARTIALLY_RECEIVED') {
+            @if (canReceive()) {
+              <a
+                class="erp-btn erp-btn-primary"
+                routerLink="/purchasing/grns/new"
+                [queryParams]="{ orderId: order.id }"
+                >Receive more</a
+              >
+            }
+            @if (canApprove()) {
+              <button
+                type="button"
+                class="erp-btn"
+                [disabled]="doc.busy()"
+                (click)="
+                  withReason(
+                    'close',
+                    'Close order',
+                    'Order closed; the balance will not be received.'
+                  )
+                "
+              >
+                Close short
+              </button>
+            }
+          }
+        }
+      </div>
+    }
+  </header>
+
+  <div class="erp-card">
+    <div class="erp-card-body erp-grid">
+      <div class="erp-field">
+        <label for="po-vendor">Vendor</label>
+        <erp-lookup
+          inputId="po-vendor"
+          [source]="vendors"
+          [(ngModel)]="head.vendorId"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="po-site">Deliver to</label>
+        <erp-lookup
+          inputId="po-site"
+          [source]="sites"
+          [(ngModel)]="head.locationId"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="po-date">Order date</label>
+        <input
+          id="po-date"
+          class="erp-input"
+          type="date"
+          [(ngModel)]="head.orderDate"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="po-expected">Expected by</label>
+        <input
+          id="po-expected"
+          class="erp-input"
+          type="date"
+          [(ngModel)]="head.expectedDate"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field erp-grid-wide">
+        <label for="po-remarks">Remarks</label>
+        <input
+          id="po-remarks"
+          class="erp-input"
+          maxlength="500"
+          [(ngModel)]="head.remarks"
+          [disabled]="!editable()"
+        />
+      </div>
+      @if (doc.record()?.closedReason; as reason) {
+        <p class="erp-grid-wide erp-muted">Reason: {{ reason }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="erp-card">
+    <div class="erp-card-header"><h2>Items</h2></div>
+    <div class="erp-table-wrap">
+      @if (editable()) {
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Quantity</th>
+              <th scope="col" class="erp-num">Unit price</th>
+              <th scope="col" class="erp-num">Amount</th>
+              <th scope="col"><span class="erp-visually-hidden">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of lines(); track line.variantId; let i = $index) {
+              <tr>
+                <td class="erp-line-item">{{ line.label }}</td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    [attr.aria-label]="'Quantity of ' + line.label"
+                    [(ngModel)]="line.quantity"
+                  />
+                </td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [attr.aria-label]="'Unit price of ' + line.label"
+                    [(ngModel)]="line.unitPrice"
+                  />
+                </td>
+                <td class="erp-num">{{ amount(line) | money }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-ghost erp-btn-sm"
+                    (click)="remove(i)"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+            <tr>
+              <td colspan="5">
+                <label class="erp-visually-hidden" for="po-add">Add item</label>
+                @for (k of [pickerKey()]; track k) {
+                  <erp-lookup
+                    inputId="po-add"
+                    placeholder="Add item: search SKU or product"
+                    [source]="variants"
+                    (picked)="add($event)"
+                  />
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      } @else if (doc.record(); as order) {
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">SKU</th>
+              <th scope="col">Product</th>
+              <th scope="col" class="erp-num">Ordered</th>
+              <th scope="col" class="erp-num">Received</th>
+              <th scope="col" class="erp-num">Pending</th>
+              <th scope="col" class="erp-num">Unit price</th>
+              <th scope="col" class="erp-num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of order.lines; track l.id) {
+              <tr>
+                <td class="erp-mono">{{ l.sku }}</td>
+                <td>{{ l.productName }}</td>
+                <td class="erp-num">{{ l.quantity | qty }} {{ l.stockUom }}</td>
+                <td class="erp-num">{{ l.receivedQuantity | qty }}</td>
+                <td class="erp-num">{{ l.pendingQuantity | qty }}</td>
+                <td class="erp-num">{{ l.unitPrice | money }}</td>
+                <td class="erp-num">{{ l.amount | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <div class="erp-doc-totals">
+      <span
+        >Order value
+        <strong>{{ (editable() ? total() : doc.record()?.totalValue) | money }}</strong></span
+      >
+    </div>
+  </div>
+
+  @if (editable()) {
+    <div class="erp-actions">
+      <button
+        type="button"
+        class="erp-btn erp-btn-primary"
+        [disabled]="doc.busy() || !lines().length"
+        (click)="save()"
+      >
+        Save draft
+      </button>
+      <a class="erp-btn erp-btn-ghost" routerLink="/purchasing/orders">Back to list</a>
+    </div>
+  }
+  @if (doc.record()?.orderDate; as d) {
+    <p class="erp-hint">Ordered {{ d | erpDate }}</p>
+  }
+</section>

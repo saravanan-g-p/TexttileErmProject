@@ -1,0 +1,118 @@
+:host {
+  display: block;
+}
+
+.till {
+  display: grid;
+  gap: var(--erp-space-4);
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .till {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cart {
+  display: grid;
+  gap: var(--erp-space-3);
+}
+
+.scan input {
+  width: 100%;
+  min-height: 48px;
+  font-size: var(--erp-text-lg);
+}
+
+.narrow {
+  max-width: 80px;
+}
+
+.side {
+  position: sticky;
+  top: var(--erp-space-4);
+}
+
+.side-body {
+  display: grid;
+  gap: var(--erp-space-4);
+}
+
+.add-customer {
+  justify-self: start;
+}
+
+.new-customer {
+  display: grid;
+  gap: var(--erp-space-2);
+}
+
+.sums {
+  display: grid;
+  gap: var(--erp-space-1);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sums div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.sums dd {
+  margin: 0;
+}
+
+.grand {
+  font-size: var(--erp-text-2xl);
+  font-weight: var(--erp-weight-semibold);
+}
+
+.due {
+  color: var(--erp-color-danger);
+  font-weight: var(--erp-weight-semibold);
+}
+
+.change {
+  color: var(--erp-color-success);
+  font-size: var(--erp-text-lg);
+  font-weight: var(--erp-weight-semibold);
+}
+
+.payments {
+  display: grid;
+  gap: var(--erp-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pay-row {
+  display: grid;
+  grid-template-columns: 1fr 110px auto auto;
+  gap: var(--erp-space-2);
+  align-items: center;
+}
+
+.pay-row .ref {
+  grid-column: 1 / -1;
+}
+
+.finish {
+  width: 100%;
+  min-height: 52px;
+}
+
+.done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--erp-space-6);
+  align-items: flex-start;
+}
+
+.done-actions {
+  display: grid;
+  gap: var(--erp-space-3);
+}

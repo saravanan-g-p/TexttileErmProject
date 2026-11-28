@@ -1,0 +1,148 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/purchasing/debit-notes">Debit notes</a></p>
+      <h1>{{ doc.record()?.number ?? 'New debit note' }}</h1>
+    </div>
+  </header>
+
+  @if (doc.record(); as d) {
+    <div class="erp-card">
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>Vendor</dt>
+          <dd>{{ d.vendorName }}</dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>{{ d.noteDate | erpDate }}</dd>
+        </div>
+        <div>
+          <dt>Reason</dt>
+          <dd>{{ d.reasonCode | humanize }}</dd>
+        </div>
+        <div>
+          <dt>Amount</dt>
+          <dd>{{ d.amount | money }}</dd>
+        </div>
+        <div>
+          <dt>Tax</dt>
+          <dd>{{ d.taxAmount | money }}</dd>
+        </div>
+        <div>
+          <dt>Total</dt>
+          <dd>
+            <strong>{{ d.total | money }}</strong>
+          </dd>
+        </div>
+        @if (d.invoiceId) {
+          <div>
+            <dt>Against invoice</dt>
+            <dd><a [routerLink]="['/purchasing/invoices', d.invoiceId]">Open invoice</a></dd>
+          </div>
+        }
+        @if (d.purchaseReturnId) {
+          <div>
+            <dt>From return</dt>
+            <dd><a [routerLink]="['/purchasing/returns', d.purchaseReturnId]">Open return</a></dd>
+          </div>
+        }
+        <div class="erp-grid-wide">
+          <dt>Remarks</dt>
+          <dd>{{ d.remarks }}</dd>
+        </div>
+      </dl>
+    </div>
+  } @else if (!id) {
+    <div class="erp-card">
+      <div class="erp-card-body erp-grid">
+        <div class="erp-field">
+          <label for="dn-vendor">Vendor</label>
+          <erp-lookup
+            inputId="dn-vendor"
+            [source]="vendors"
+            [ngModel]="form.vendorId"
+            (ngModelChange)="vendorPicked($event)"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="dn-site">Site</label>
+          <erp-lookup inputId="dn-site" [source]="sites" [(ngModel)]="form.locationId" />
+        </div>
+        <div class="erp-field">
+          <label for="dn-reason">Reason</label>
+          <select id="dn-reason" class="erp-select" [(ngModel)]="form.reasonCode">
+            @for (r of reasons; track r.value) {
+              <option [value]="r.value">{{ r.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="erp-field">
+          <label for="dn-invoice">Against invoice (optional)</label>
+          @if (form.vendorId) {
+            @for (k of [form.vendorId]; track k) {
+              <erp-lookup
+                inputId="dn-invoice"
+                [source]="invoices"
+                placeholder="Posted invoice"
+                [(ngModel)]="form.invoiceId"
+              />
+            }
+          } @else {
+            <input
+              id="dn-invoice"
+              class="erp-input"
+              disabled
+              placeholder="Choose the vendor first"
+            />
+          }
+        </div>
+        <div class="erp-field">
+          <label for="dn-amount">Amount</label>
+          <input
+            id="dn-amount"
+            class="erp-input erp-input-num"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            [(ngModel)]="form.amount"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="dn-tax">Tax amount</label>
+          <input
+            id="dn-tax"
+            class="erp-input erp-input-num"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="form.taxAmount"
+          />
+        </div>
+        <div class="erp-field erp-grid-wide">
+          <label for="dn-remarks">Remarks</label>
+          <textarea
+            id="dn-remarks"
+            class="erp-textarea"
+            maxlength="500"
+            required
+            [(ngModel)]="form.remarks"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+    @if (canManage()) {
+      <div class="erp-actions">
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy() || !form.vendorId || !form.amount || !form.remarks.trim()"
+          (click)="save()"
+        >
+          Raise debit note
+        </button>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,222 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/finance/payments">Vendor payments</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? 'Record vendor payment' }}</h1>
+        @if (doc.record(); as p) {
+          <erp-status [value]="p.status" />
+        }
+      </div>
+    </div>
+    @if (doc.record(); as p) {
+      @if (p.status === 'POSTED' && canRecord()) {
+        <button
+          type="button"
+          class="erp-btn erp-btn-danger"
+          [disabled]="doc.busy()"
+          (click)="cancel()"
+        >
+          Cancel payment
+        </button>
+      }
+    }
+  </header>
+
+  @if (doc.record(); as p) {
+    <div class="erp-card">
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>Vendor</dt>
+          <dd>
+            <a [routerLink]="['/finance/vendors', p.vendorId]">{{ p.vendorName }}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Site</dt>
+          <dd class="erp-mono">{{ p.locationCode }}</dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>{{ p.paymentDate | erpDate }}</dd>
+        </div>
+        <div>
+          <dt>Method</dt>
+          <dd>{{ p.methodCode | humanize }}</dd>
+        </div>
+        <div>
+          <dt>Reference</dt>
+          <dd class="erp-mono">{{ p.reference }}</dd>
+        </div>
+        <div>
+          <dt>Amount</dt>
+          <dd>
+            <strong>{{ p.amount | money }}</strong>
+          </dd>
+        </div>
+        <div>
+          <dt>On account</dt>
+          <dd>{{ p.unallocatedAmount | money }}</dd>
+        </div>
+        <div class="erp-grid-wide">
+          <dt>Remarks</dt>
+          <dd>{{ p.remarks }}</dd>
+        </div>
+        @if (p.cancelReason) {
+          <div class="erp-grid-wide">
+            <dt>Cancelled because</dt>
+            <dd>{{ p.cancelReason }}</dd>
+          </div>
+        }
+      </dl>
+      <div class="erp-table-wrap">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">Invoice</th>
+              <th scope="col">Vendor invoice</th>
+              <th scope="col" class="erp-num">Settled</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of p.allocations; track a.invoiceId) {
+              <tr>
+                <td class="erp-mono">
+                  <a [routerLink]="['/purchasing/invoices', a.invoiceId]">{{ a.invoiceNumber }}</a>
+                </td>
+                <td class="erp-mono">{{ a.vendorInvoiceNo }}</td>
+                <td class="erp-num">{{ a.amount | money }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="erp-muted">
+                  Not settled against any invoice; held on account.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (!id) {
+    <div class="erp-card">
+      <div class="erp-card-body erp-grid">
+        <div class="erp-field">
+          <label for="pay-vendor">Vendor</label>
+          <erp-lookup
+            inputId="pay-vendor"
+            [source]="vendors"
+            [ngModel]="form.vendorId"
+            (ngModelChange)="vendorPicked($event)"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="pay-site">Paid from site</label>
+          <erp-lookup inputId="pay-site" [source]="sites" [(ngModel)]="form.locationId" />
+        </div>
+        <div class="erp-field">
+          <label for="pay-date">Date</label>
+          <input id="pay-date" class="erp-input" type="date" [(ngModel)]="form.paymentDate" />
+        </div>
+        <div class="erp-field">
+          <label for="pay-method">Method</label>
+          <select id="pay-method" class="erp-select" [(ngModel)]="form.methodCode">
+            @for (m of methods; track m.value) {
+              <option [value]="m.value">{{ m.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="erp-field">
+          <label for="pay-ref">Reference (UTR, cheque no.)</label>
+          <input id="pay-ref" class="erp-input" maxlength="60" [(ngModel)]="form.reference" />
+        </div>
+        <div class="erp-field">
+          <label for="pay-amount">Amount</label>
+          <input
+            id="pay-amount"
+            class="erp-input erp-input-num"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="form.amount"
+          />
+          @if (invoices().length) {
+            <span class="erp-hint">Outstanding {{ outstanding() | money }}</span>
+          }
+        </div>
+        <div class="erp-field erp-grid-wide">
+          <label for="pay-remarks">Remarks</label>
+          <input id="pay-remarks" class="erp-input" maxlength="500" [(ngModel)]="form.remarks" />
+        </div>
+      </div>
+    </div>
+
+    @if (invoices().length) {
+      <div class="erp-card">
+        <div class="erp-card-header">
+          <label class="erp-check">
+            <input type="checkbox" [(ngModel)]="chooseInvoices" />
+            Choose which invoices this pays (otherwise oldest due first)
+          </label>
+          @if (chooseInvoices) {
+            <button type="button" class="erp-btn erp-btn-sm" (click)="fillAllocations()">
+              Fill oldest first
+            </button>
+          }
+        </div>
+        @if (chooseInvoices) {
+          <div class="erp-table-wrap">
+            <table class="erp-table erp-lines">
+              <thead>
+                <tr>
+                  <th scope="col">Invoice</th>
+                  <th scope="col">Due</th>
+                  <th scope="col" class="erp-num">Outstanding</th>
+                  <th scope="col" class="erp-num">Pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of invoices(); track i.invoiceId) {
+                  <tr>
+                    <td class="erp-mono">{{ i.number }} · {{ i.vendorInvoiceNo }}</td>
+                    <td>{{ i.dueDate | erpDate }}</td>
+                    <td class="erp-num">{{ i.outstanding | money }}</td>
+                    <td class="erp-num">
+                      <input
+                        class="erp-input erp-input-num"
+                        type="number"
+                        min="0"
+                        [max]="i.outstanding"
+                        step="0.01"
+                        [attr.aria-label]="'Pay against ' + i.number"
+                        [(ngModel)]="i.amount"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="erp-doc-totals">
+            <span
+              >Allocated <strong>{{ allocated() | money }}</strong></span
+            >
+          </div>
+        }
+      </div>
+    }
+
+    @if (canRecord()) {
+      <div class="erp-actions">
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy() || !form.vendorId || !form.amount || !form.locationId"
+          (click)="save()"
+        >
+          Record payment
+        </button>
+      </div>
+    }
+  }
+</section>

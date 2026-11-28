@@ -1,0 +1,23 @@
+<main class="screen">
+  <section class="panel erp-card" aria-labelledby="login-title">
+    <div class="brand"><span class="mark" aria-hidden="true">T</span> Textile ERP</div>
+    <h1 id="login-title">Sign in</h1>
+    <p class="erp-muted">Use the account your administrator gave you.</p>
+    <form class="erp-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (error()) {
+        <p class="erp-alert erp-alert-danger" role="alert">{{ error() }}</p>
+      }
+      <div class="erp-field">
+        <label for="username">Username</label>
+        <input id="username" class="erp-input" formControlName="username" autocomplete="username" autofocus />
+      </div>
+      <div class="erp-field">
+        <label for="password">Password</label>
+        <input id="password" class="erp-input" type="password" formControlName="password" autocomplete="current-password" />
+      </div>
+      <button type="submit" class="erp-btn erp-btn-primary erp-btn-lg" [disabled]="busy()">
+        {{ busy() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+  </section>
+</main>

@@ -1,0 +1,5 @@
+.view {
+  display: grid;
+  gap: var(--erp-space-4);
+  justify-items: start;
+}

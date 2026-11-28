@@ -1,0 +1,110 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Inventory</p>
+      <h1>Scan a label</h1>
+    </div>
+  </header>
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="scan-code">Label or barcode</label>
+      <input
+        #code
+        id="scan-code"
+        class="erp-input"
+        autocomplete="off"
+        autofocus
+        placeholder="Scan, or type and press Enter"
+        [(ngModel)]="code"
+        (keydown.enter)="lookup()"
+      />
+    </div>
+    <button type="button" class="erp-btn erp-btn-primary" [disabled]="busy()" (click)="lookup()">
+      Look up
+    </button>
+  </div>
+
+  @if (result(); as r) {
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h2>{{ r.variant.sku }} · {{ r.variant.productName }}</h2>
+        <a
+          class="erp-btn erp-btn-sm"
+          routerLink="/inventory/ledger"
+          [queryParams]="{ variantId: r.variant.id, stockUnitId: r.unit?.unit?.id }"
+          >Movements</a
+        >
+      </div>
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>Size · colour</dt>
+          <dd>{{ r.variant.sizeCode }} {{ r.variant.colourCode }}</dd>
+        </div>
+        <div>
+          <dt>MRP</dt>
+          <dd>{{ r.variant.mrp | money }}</dd>
+        </div>
+        <div>
+          <dt>Tracked by</dt>
+          <dd>{{ r.variant.trackingMode | humanize }}</dd>
+        </div>
+        @if (r.unit; as u) {
+          <div>
+            <dt>Label</dt>
+            <dd class="erp-mono">{{ u.unit.label }}</dd>
+          </div>
+          <div>
+            <dt>Type</dt>
+            <dd>{{ u.unit.unitType | humanize }}</dd>
+          </div>
+          @if (u.unit.lotNumber) {
+            <div>
+              <dt>Lot</dt>
+              <dd>{{ u.unit.lotNumber }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Original quantity</dt>
+            <dd>{{ u.unit.initialQuantity | qty }} {{ r.variant.stockUom }}</dd>
+          </div>
+          <div>
+            <dt>Unit cost</dt>
+            <dd>{{ u.unit.unitCost | money }}</dd>
+          </div>
+          <div>
+            <dt>Created from</dt>
+            <dd>{{ u.unit.sourceType | humanize }} · {{ u.unit.createdAt | erpDateTime }}</dd>
+          </div>
+          @if (u.unit.parentUnitId) {
+            <div>
+              <dt>Cut from</dt>
+              <dd>another roll</dd>
+            </div>
+          }
+        }
+      </dl>
+      <div class="erp-table-wrap">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">Site</th>
+              <th scope="col" class="erp-num">On hand</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of places(); track p.locationId) {
+              <tr>
+                <td class="erp-mono">{{ p.locationCode }}</td>
+                <td class="erp-num">{{ p.quantity | qty }} {{ r.variant.stockUom }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="erp-muted">Not on hand anywhere.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

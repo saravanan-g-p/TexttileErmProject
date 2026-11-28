@@ -1,0 +1,67 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="left">
+    <button
+      type="button"
+      class="erp-btn erp-btn-ghost menu"
+      aria-label="Menu"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      ☰
+    </button>
+    <a class="brand" routerLink="/" aria-label="Textile ERP home">
+      <span class="brand-mark" aria-hidden="true">T</span>
+      <span class="brand-name">Textile ERP</span>
+    </a>
+    <span class="environment" data-testid="environment">{{ config.environmentName }}</span>
+  </div>
+  <div class="right">
+    <label class="erp-visually-hidden" for="working-location">Working location</label>
+    <select
+      id="working-location"
+      class="erp-select location"
+      [value]="session.currentLocationId() ?? ''"
+      (change)="choose($any($event.target).value)"
+    >
+      <option value="">Choose a location</option>
+      @for (l of locations(); track l.id) {
+        <option [value]="l.id" [selected]="l.id === session.currentLocationId()">
+          {{ l.code }} · {{ l.name }}
+        </option>
+      }
+    </select>
+    <span class="user">{{ session.user()?.displayName }}</span>
+    <a class="erp-btn erp-btn-ghost erp-btn-sm" routerLink="/change-password">Password</a>
+    <button type="button" class="erp-btn erp-btn-sm" (click)="signOut()">Sign out</button>
+  </div>
+</header>
+<div class="frame">
+  <nav class="sidenav" [class.open]="menuOpen()" aria-label="Modules">
+    <a
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      class="home"
+      >Dashboard</a
+    >
+    @for (group of nav(); track group.label) {
+      <p class="group">{{ group.label }}</p>
+      <ul>
+        @for (item of group.items; track item.path) {
+          <li>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
+      </ul>
+    }
+  </nav>
+  <main id="main" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

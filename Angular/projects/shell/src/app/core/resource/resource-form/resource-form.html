@@ -1,0 +1,168 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">
+        <a [routerLink]="def.route">{{ def.title }}</a>
+      </p>
+      <h1>
+        @if (creating) {
+          New {{ def.singular }}
+        } @else {
+          {{
+            $any(record())?.['name'] ??
+              $any(record())?.['displayName'] ??
+              $any(record())?.['legalName'] ??
+              $any(record())?.['code'] ??
+              def.singular
+          }}
+        }
+      </h1>
+    </div>
+    @if (!creating && record(); as r) {
+      <div class="erp-actions">
+        @if (def.activation) {
+          <erp-status [value]="$any(r)['active']" />
+        }
+        @for (action of def.actions ?? []; track action.suffix) {
+          @if (visible(action)) {
+            <button
+              type="button"
+              class="erp-btn"
+              [class.erp-btn-danger]="action.danger"
+              [disabled]="busy()"
+              (click)="run(action)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        }
+        @if (def.activation && canManage()) {
+          @if ($any(r)['active']) {
+            <button
+              type="button"
+              class="erp-btn erp-btn-danger"
+              [disabled]="busy()"
+              (click)="setActive(false)"
+            >
+              Deactivate
+            </button>
+          } @else {
+            <button type="button" class="erp-btn" [disabled]="busy()" (click)="setActive(true)">
+              Activate
+            </button>
+          }
+        }
+      </div>
+    }
+  </header>
+
+  <form class="erp-card erp-card-body erp-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="erp-grid">
+      @for (field of fields; track field.key) {
+        <div
+          class="erp-field"
+          [class.erp-grid-wide]="
+            field.wide || field.type === 'checklist' || field.type === 'textarea'
+          "
+        >
+          @if (field.type !== 'checkbox' && field.type !== 'checklist') {
+            <label [for]="'f-' + controlName(field)" [class.erp-required]="field.required">{{
+              field.label
+            }}</label>
+          }
+          @switch (field.type) {
+            @case ('textarea') {
+              <textarea
+                class="erp-textarea"
+                [id]="'f-' + controlName(field)"
+                [formControlName]="controlName(field)"
+              ></textarea>
+            }
+            @case ('select') {
+              <select
+                class="erp-select"
+                [id]="'f-' + controlName(field)"
+                [formControlName]="controlName(field)"
+              >
+                <option [ngValue]="null">Choose…</option>
+                @for (o of optionsOf(field); track o.value) {
+                  <option [ngValue]="o.value">{{ o.label }}</option>
+                }
+              </select>
+            }
+            @case ('lookup') {
+              <erp-lookup
+                [inputId]="'f-' + controlName(field)"
+                [source]="sources.get(field.key)!"
+                [formControlName]="controlName(field)"
+              />
+            }
+            @case ('checkbox') {
+              <label class="erp-check checkbox">
+                <input type="checkbox" [formControlName]="controlName(field)" />
+                {{ field.label }}
+              </label>
+            }
+            @case ('checklist') {
+              <fieldset class="checklist">
+                <legend class="erp-label" [class.erp-required]="field.required">
+                  {{ field.label }}
+                </legend>
+                @for (group of groupsOf(field); track group) {
+                  @if (group) {
+                    <p class="erp-eyebrow">{{ group }}</p>
+                  }
+                  <div class="options">
+                    @for (o of optionsOf(field); track o.value) {
+                      @if ((o.group ?? '') === group) {
+                        <label class="erp-check">
+                          <input
+                            type="checkbox"
+                            [checked]="checked(field, o.value)"
+                            [disabled]="!canManage()"
+                            (change)="toggle(field, o.value, $any($event.target).checked)"
+                          />
+                          {{ o.label }}
+                        </label>
+                      }
+                    }
+                  </div>
+                }
+              </fieldset>
+            }
+            @default {
+              <input
+                class="erp-input"
+                [class.erp-input-num]="field.type === 'number'"
+                [id]="'f-' + controlName(field)"
+                [type]="field.type"
+                [attr.maxlength]="field.maxLength ?? null"
+                [attr.step]="field.type === 'number' ? 'any' : null"
+                [formControlName]="controlName(field)"
+                [autocomplete]="field.type === 'password' ? 'new-password' : 'off'"
+              />
+            }
+          }
+          @if (field.hint) {
+            <span class="erp-hint">{{ field.hint }}</span>
+          }
+          @if (invalid(field)) {
+            <span class="erp-error-text">Check this field.</span>
+          }
+        </div>
+      }
+    </div>
+    @if (canManage()) {
+      <div class="erp-actions">
+        <button type="submit" class="erp-btn erp-btn-primary" [disabled]="busy()">
+          {{ creating ? 'Create' : 'Save changes' }}
+        </button>
+        <a class="erp-btn erp-btn-ghost" [routerLink]="def.route">Back to list</a>
+      </div>
+    }
+  </form>
+
+  @if (panel(); as component) {
+    <ng-container *ngComponentOutlet="component; inputs: { recordId: id }" />
+  }
+</section>

@@ -1,0 +1,306 @@
+@if (done(); as bill) {
+  <div class="done">
+    <div class="erp-print">
+      <pos-receipt [bill]="bill" />
+    </div>
+    <div class="done-actions">
+      <p class="erp-stat-value">Bill {{ bill.number }} · {{ bill.total | money }}</p>
+      @if (bill.changeGiven > 0) {
+        <p class="change">Give change {{ bill.changeGiven | money }}</p>
+      }
+      <div class="erp-actions">
+        <button type="button" class="erp-btn" (click)="print()">Print receipt</button>
+        <button type="button" class="erp-btn erp-btn-primary erp-btn-lg" (click)="next()">
+          Next customer
+        </button>
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="till">
+    <div class="cart">
+      <div class="scan">
+        <label for="pos-scan" class="erp-visually-hidden">Scan a label or barcode</label>
+        <input
+          #scan
+          id="pos-scan"
+          class="erp-input"
+          autocomplete="off"
+          autofocus
+          placeholder="Scan a label or barcode, or type a SKU and press Enter"
+          [(ngModel)]="code"
+          (keydown.enter)="scanned()"
+        />
+      </div>
+
+      <div class="erp-card erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Qty</th>
+              <th scope="col" class="erp-num">Price</th>
+              <th scope="col" class="erp-num">Disc. %</th>
+              <th scope="col" class="erp-num">Amount</th>
+              <th scope="col"><span class="erp-visually-hidden">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lines(); track l.key) {
+              <tr>
+                <td class="erp-line-item">
+                  <strong>{{ l.name }}</strong>
+                  <div class="erp-hint">
+                    <span class="erp-mono">{{ l.sku }}</span>
+                    @if (l.detail) {
+                      · {{ l.detail }}
+                    }
+                    @if (l.label) {
+                      · <span class="erp-mono">{{ l.label }}</span>
+                    }
+                    · {{ l.onHand | qty }} {{ l.uom }} in stock
+                  </div>
+                </td>
+                <td class="erp-num">
+                  @if (l.tracking === 'PIECE') {
+                    1
+                  } @else {
+                    <input
+                      class="erp-input erp-input-num"
+                      type="number"
+                      min="0"
+                      [max]="l.onHand"
+                      [step]="l.tracking === 'NONE' ? 1 : 0.01"
+                      [id]="'qty-' + l.key"
+                      [attr.aria-label]="'Quantity of ' + (l.label ?? l.sku) + ' in ' + l.uom"
+                      [(ngModel)]="l.quantity"
+                    />
+                  }
+                </td>
+                <td class="erp-num">
+                  @if (canOverride()) {
+                    <input
+                      class="erp-input erp-input-num"
+                      type="number"
+                      min="0"
+                      [max]="l.mrp ?? null"
+                      step="0.01"
+                      [attr.aria-label]="'Price of ' + l.sku"
+                      [(ngModel)]="l.unitPrice"
+                    />
+                  } @else {
+                    {{ l.unitPrice | money }}
+                  }
+                  @if (l.mrp) {
+                    <div class="erp-hint">MRP {{ l.mrp | money }}</div>
+                  }
+                </td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num narrow"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    [attr.aria-label]="'Discount percent on ' + l.sku"
+                    [(ngModel)]="l.discountPercent"
+                  />
+                </td>
+                <td class="erp-num">
+                  {{ net(l) | money }}
+                  @if (discount(l) > 0) {
+                    <div class="erp-hint">−{{ discount(l) | money }}</div>
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-ghost erp-btn-sm"
+                    [attr.aria-label]="'Remove ' + l.sku"
+                    (click)="remove(l.key)"
+                  >
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="erp-empty">Scan the first item to start a bill.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="side erp-card">
+      <div class="erp-card-body side-body">
+        <div class="erp-field">
+          <label for="pos-customer">Customer (optional)</label>
+          @if (newCustomer; as c) {
+            <div class="new-customer">
+              <input
+                class="erp-input"
+                placeholder="Mobile number"
+                aria-label="Customer mobile number"
+                inputmode="numeric"
+                [(ngModel)]="c.phone"
+              />
+              <input
+                class="erp-input"
+                placeholder="Name"
+                aria-label="Customer name"
+                [(ngModel)]="c.name"
+              />
+              <div class="erp-actions">
+                <button
+                  type="button"
+                  class="erp-btn erp-btn-sm erp-btn-primary"
+                  [disabled]="!c.phone || !c.name"
+                  (click)="addCustomer()"
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  class="erp-btn erp-btn-sm erp-btn-ghost"
+                  (click)="newCustomer = null"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          } @else {
+            <erp-lookup
+              inputId="pos-customer"
+              [source]="customers"
+              placeholder="Search name or mobile"
+              [ngModel]="customerId"
+              (picked)="customerPicked($event)"
+            />
+            <button
+              type="button"
+              class="erp-btn erp-btn-sm erp-btn-ghost add-customer"
+              (click)="newCustomer = { phone: '', name: '' }"
+            >
+              + New customer
+            </button>
+          }
+        </div>
+
+        <dl class="sums">
+          <div>
+            <dt>Discount</dt>
+            <dd>{{ totalDiscount() | money }}</dd>
+          </div>
+          <div class="grand">
+            <dt>To pay</dt>
+            <dd>{{ total() | money }}</dd>
+          </div>
+        </dl>
+        <p class="erp-hint">Rounded by the system when saved.</p>
+
+        <fieldset class="payments">
+          <legend class="erp-label">Payment</legend>
+          @for (p of payments(); track $index; let i = $index) {
+            <div class="pay-row">
+              <select
+                class="erp-select"
+                [attr.aria-label]="'Payment method ' + (i + 1)"
+                [(ngModel)]="p.methodCode"
+              >
+                @for (m of methods(); track m.code) {
+                  <option [value]="m.code">{{ m.name }}</option>
+                }
+              </select>
+              <input
+                class="erp-input erp-input-num"
+                type="number"
+                min="0"
+                step="0.01"
+                [attr.aria-label]="'Amount ' + (i + 1)"
+                [(ngModel)]="p.amount"
+              />
+              <button
+                type="button"
+                class="erp-btn erp-btn-sm"
+                (click)="payRest(p)"
+                title="Add the amount still due"
+              >
+                Rest
+              </button>
+              @if (payments().length > 1) {
+                <button
+                  type="button"
+                  class="erp-btn erp-btn-sm erp-btn-ghost"
+                  [attr.aria-label]="'Remove payment ' + (i + 1)"
+                  (click)="removePayment(i)"
+                >
+                  ✕
+                </button>
+              }
+              @if (method(p.methodCode); as m) {
+                @if (m.requiresReference || m.kind === 'CREDIT_NOTE') {
+                  <input
+                    class="erp-input ref"
+                    [placeholder]="
+                      m.kind === 'CREDIT_NOTE'
+                        ? 'Credit note number'
+                        : 'Reference (UTR / last 4 digits)'
+                    "
+                    [attr.aria-label]="'Reference for ' + m.name"
+                    [(ngModel)]="p.reference"
+                  />
+                }
+              }
+            </div>
+          }
+          @if (payments().length < methods().length) {
+            <button type="button" class="erp-btn erp-btn-sm erp-btn-ghost" (click)="addPayment()">
+              + Split payment
+            </button>
+          }
+        </fieldset>
+
+        <dl class="sums">
+          <div>
+            <dt>Paid</dt>
+            <dd>{{ paid() | money }}</dd>
+          </div>
+          @if (due() > 0) {
+            <div class="due">
+              <dt>Still due</dt>
+              <dd>{{ due() | money }}</dd>
+            </div>
+          } @else if (due() < 0) {
+            <div class="change">
+              <dt>Change</dt>
+              <dd>{{ -due() | money }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (changed() && canOverride()) {
+          <div class="erp-field">
+            <label for="pos-override">Reason for the price change or discount</label>
+            <input
+              id="pos-override"
+              class="erp-input"
+              maxlength="200"
+              [(ngModel)]="overrideReason"
+            />
+          </div>
+        }
+
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary erp-btn-lg finish"
+          [disabled]="busy() || !lines().length || due() > 0"
+          (click)="finalize()"
+        >
+          {{ busy() ? 'Saving…' : 'Finish bill (F9)' }}
+        </button>
+      </div>
+    </aside>
+  </div>
+}

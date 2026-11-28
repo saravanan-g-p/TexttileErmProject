@@ -1,0 +1,150 @@
+<div class="erp-page">
+  @if (result(); as r) {
+    <div class="erp-card erp-card-body result">
+      <p class="erp-stat-value">Return {{ r.number }} · {{ r.amount | money }}</p>
+      @if (r.refundMode === 'CASH') {
+        <p>Pay the customer {{ r.amount | money }} in cash.</p>
+      } @else {
+        <p>
+          Credit note <strong class="erp-mono">{{ r.creditNoteNumber }}</strong> for
+          {{ r.amount | money }}. The customer pays with it on a later bill.
+        </p>
+      }
+      <button type="button" class="erp-btn erp-btn-primary" (click)="reset()">Next return</button>
+    </div>
+  } @else {
+    <div class="erp-toolbar">
+      <div class="erp-field">
+        <label for="ret-bill">Bill number</label>
+        <input
+          id="ret-bill"
+          class="erp-input"
+          autofocus
+          [(ngModel)]="number"
+          (keydown.enter)="find()"
+        />
+      </div>
+      <button type="button" class="erp-btn" (click)="find()">Find bill</button>
+    </div>
+
+    @if (bill(); as b) {
+      <div class="erp-card">
+        <div class="erp-card-header">
+          <h2>Bill {{ b.number }} · {{ b.businessDate | erpDate }}</h2>
+          <erp-status [value]="b.status" />
+        </div>
+        @if (b.status !== 'FINALIZED') {
+          <p class="erp-card-body erp-muted">
+            A {{ b.status | humanize | lowercase }} bill cannot be returned against.
+          </p>
+        } @else {
+          <div class="erp-table-wrap">
+            <table class="erp-table erp-lines">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col" class="erp-num">Sold</th>
+                  <th scope="col" class="erp-num">Can return</th>
+                  <th scope="col" class="erp-num">Return</th>
+                  <th scope="col" class="erp-num">Refund</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of rows(); track r.line.id) {
+                  <tr>
+                    <td class="erp-line-item">
+                      {{ r.line.description }}
+                      <div class="erp-hint">
+                        <span class="erp-mono">{{ r.line.sku }}</span>
+                        @if (r.line.label) {
+                          · {{ r.line.label }}
+                        }
+                      </div>
+                    </td>
+                    <td class="erp-num">{{ r.line.quantity | qty }} {{ r.line.stockUom }}</td>
+                    <td class="erp-num">{{ r.returnable | qty }}</td>
+                    <td class="erp-num">
+                      <input
+                        class="erp-input erp-input-num"
+                        type="number"
+                        min="0"
+                        [max]="r.returnable"
+                        step="0.01"
+                        [attr.aria-label]="'Return quantity of ' + r.line.sku"
+                        [(ngModel)]="r.quantity"
+                      />
+                    </td>
+                    <td class="erp-num">{{ refund(r) | money }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="erp-muted">
+                      Everything on this bill has been returned.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="erp-card-body erp-grid">
+            <div class="erp-field erp-grid-wide">
+              <label for="ret-reason">Reason</label>
+              <input id="ret-reason" class="erp-input" maxlength="200" [(ngModel)]="form.reason" />
+            </div>
+            <fieldset class="erp-field modes">
+              <legend class="erp-label">Refund as</legend>
+              <label class="erp-check"
+                ><input
+                  type="radio"
+                  name="refund"
+                  value="CREDIT_NOTE"
+                  [(ngModel)]="form.refundMode"
+                />
+                Credit note</label
+              >
+              <label class="erp-check"
+                ><input type="radio" name="refund" value="CASH" [(ngModel)]="form.refundMode" />
+                Cash</label
+              >
+            </fieldset>
+          </div>
+          <div class="erp-doc-totals">
+            <span
+              >Refund <strong>{{ total() | money }}</strong></span
+            >
+            <button
+              type="button"
+              class="erp-btn erp-btn-primary"
+              [disabled]="busy() || !form.reason.trim() || total() <= 0"
+              (click)="post()"
+            >
+              Post return
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <div class="erp-card">
+    <div class="erp-card-header"><h2>Check a credit note</h2></div>
+    <div class="erp-card-body erp-toolbar">
+      <div class="erp-field">
+        <label for="cn-number">Credit note number</label>
+        <input
+          id="cn-number"
+          class="erp-input"
+          [(ngModel)]="noteNumber"
+          (keydown.enter)="checkNote()"
+        />
+      </div>
+      <button type="button" class="erp-btn" (click)="checkNote()">Check</button>
+      @if (note(); as n) {
+        <p>
+          Issued {{ n.issueDate | erpDate }} for {{ n.amount | money }};
+          <strong>{{ n.balance | money }}</strong> left. <erp-status [value]="n.status" />
+        </p>
+      }
+    </div>
+  </div>
+</div>
