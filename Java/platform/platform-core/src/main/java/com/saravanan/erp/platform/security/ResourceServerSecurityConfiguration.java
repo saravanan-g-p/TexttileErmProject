@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -51,9 +52,13 @@ public class ResourceServerSecurityConfiguration {
 
     @Bean
     SecurityFilterChain resourceServerSecurityFilterChain(HttpSecurity http, OidcProperties properties) throws Exception {
+        String[] publicPaths = properties.publicPaths().toArray(String[]::new);
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        // Service-to-service event delivery; the endpoint checks the shared event token itself.
+                        .requestMatchers(HttpMethod.POST, "/internal/events/v1").permitAll()
+                        .requestMatchers(publicPaths).permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2

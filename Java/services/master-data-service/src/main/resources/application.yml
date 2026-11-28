@@ -1,8 +1,12 @@
 # master-data-service. Owns schema `master_data` only (Phase 2 decision A7).
-# Secrets have no defaults: the service refuses to start without them. See .env.example.
+# Secrets have no defaults: the service refuses to start without them. Put them in the external file
+# ${ERP_CONFIG_DIR}/master-data-service.properties (see Java/config-examples) or in environment variables.
 spring:
   application:
     name: master-data-service
+  config:
+    # Local and server settings live outside the repository (never committed). Missing file: env vars only.
+    import: optional:file:${ERP_CONFIG_DIR:D:/erp-config}/master-data-service.properties
   autoconfigure:
     # No in-memory users or generated passwords: callers authenticate with OIDC bearer tokens only.
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
@@ -41,13 +45,34 @@ spring:
       enabled: true
 
 erp:
+  auth:
+    # Built-in sign-in (ADR 0004). The issuer URL must be how the other services reach this service.
+    issuer: ${ERP_AUTH_ISSUER:http://localhost:8081/auth}
+    signing-key-file: ${ERP_AUTH_SIGNING_KEY_FILE:${ERP_CONFIG_DIR:D:/erp-config}/jwt-signing-key.json}
+    token-ttl: ${ERP_AUTH_TOKEN_TTL:12h}
+    # First start only: creates user 'admin' with this password when no user exists. Change it at first sign-in.
+    bootstrap-admin-password: ${ERP_BOOTSTRAP_ADMIN_PASSWORD:}
+  events:
+    # http: services deliver events to each other directly (one PC, no broker). kafka: shared environments.
+    transport: ${ERP_EVENTS_TRANSPORT:http}
+    # Shared secret for /internal/events/v1. Required for http. Same value in every service.
+    token: ${ERP_EVENTS_TOKEN:}
+    subscribers: ${ERP_EVENTS_SUBSCRIBERS:http://localhost:8082,http://localhost:8083,http://localhost:8084}
+    kafka:
+      bootstrap-servers: ${ERP_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  documents:
+    # [PENDING-P3] Provisional number format and financial-year start until number formats are approved.
+    default-pattern: "${ERP_DOCUMENT_NUMBER_PATTERN:{TYPE}/{LOC}/{FY}/{SEQ:5}}"
+    fy-start-month: ${ERP_FY_START_MONTH:4}
   security:
     oidc:
-      # Any OpenID Connect issuer (A5 is open). Empty: every API call is rejected with 401.
-      issuer-uri: ${ERP_OIDC_ISSUER_URI:}
+      # This service's own sign-in issuer by default (ADR 0004); any OpenID Connect issuer works.
+      issuer-uri: ${ERP_OIDC_ISSUER_URI:http://localhost:8081/auth}
       audience: ${ERP_OIDC_AUDIENCE:erp-api}
-      # Claim listing permission strings such as org.location.manage, until the access tables arrive (V3).
+      # Claim listing permission strings such as org.location.manage, filled from the user's roles at sign-in.
       authorities-claim: ${ERP_OIDC_AUTHORITIES_CLAIM:permissions}
+      # Sign-in needs no token.
+      public-paths: /api/master-data/v1/auth/login,/auth/.well-known/openid-configuration,/auth/jwks
 
 server:
   port: ${PORT:8081}

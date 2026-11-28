@@ -1,8 +1,12 @@
 # purchase-service. Owns schema `purchase` only (Phase 2 decision A7).
-# Secrets have no defaults: the service refuses to start without them. See .env.example.
+# Secrets have no defaults: the service refuses to start without them. Put them in the external file
+# ${ERP_CONFIG_DIR}/purchase-service.properties (see Java/config-examples) or in environment variables.
 spring:
   application:
     name: purchase-service
+  config:
+    # Local and server settings live outside the repository (never committed). Missing file: env vars only.
+    import: optional:file:${ERP_CONFIG_DIR:D:/erp-config}/purchase-service.properties
   autoconfigure:
     # No in-memory users or generated passwords: the services authenticate through the IdP only (A5).
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
@@ -39,6 +43,26 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+
+erp:
+  events:
+    # http: services deliver events to each other directly (one PC, no broker). kafka: shared environments.
+    transport: ${ERP_EVENTS_TRANSPORT:http}
+    # Shared secret for /internal/events/v1. Required for http. Same value in every service.
+    token: ${ERP_EVENTS_TOKEN:}
+    subscribers: ${ERP_EVENTS_SUBSCRIBERS:http://localhost:8081,http://localhost:8083,http://localhost:8084}
+    kafka:
+      bootstrap-servers: ${ERP_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  documents:
+    # [PENDING-P3] Provisional number format and financial-year start until number formats are approved.
+    default-pattern: "${ERP_DOCUMENT_NUMBER_PATTERN:{TYPE}/{LOC}/{FY}/{SEQ:5}}"
+    fy-start-month: ${ERP_FY_START_MONTH:4}
+  security:
+    oidc:
+      # The ERP sign-in service (master-data) by default; any OpenID Connect issuer works.
+      issuer-uri: ${ERP_OIDC_ISSUER_URI:http://localhost:8081/auth}
+      audience: ${ERP_OIDC_AUDIENCE:erp-api}
+      authorities-claim: ${ERP_OIDC_AUTHORITIES_CLAIM:permissions}
 
 server:
   port: ${PORT:8082}

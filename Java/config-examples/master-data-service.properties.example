@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------------------------------
+# master-data-service local settings. Copy this file to %ERP_CONFIG_DIR%\master-data-service.properties (default D:\erp-config)
+# and replace every value marked CHANGE_ME. This folder is outside the repository: never commit it.
+# Passwords: letters, digits and underscore only (they are also used in the provisioning SQL).
+# ---------------------------------------------------------------------------------------------------
+
+# MySQL 8.4 server (separate server or this PC)
+ERP_DB_HOST=localhost
+ERP_DB_PORT=3306
+MASTER_DATA_DB_MIGRATION_USER=master_data_migrator
+MASTER_DATA_DB_MIGRATION_PASSWORD=CHANGE_ME_md_migration_pw1
+MASTER_DATA_DB_RUNTIME_USER=master_data_app
+MASTER_DATA_DB_RUNTIME_PASSWORD=CHANGE_ME_md_runtime_pw1
+
+# Built-in sign-in. The key file is created on first start; keep it in this folder.
+ERP_AUTH_ISSUER=http://localhost:8081/auth
+ERP_AUTH_SIGNING_KEY_FILE=D:/erp-config/jwt-signing-key.json
+# First start only: creates user 'admin' with this password. You must change it at first sign-in.
+ERP_BOOTSTRAP_ADMIN_PASSWORD=CHANGE_ME_Admin2026
+
+# Event delivery between the four services. Same token in all four files.
+ERP_EVENTS_TRANSPORT=http
+ERP_EVENTS_TOKEN=CHANGE_ME_local_event_token_2026
+
+# Sign-in issuer (the master-data service). Leave as is for a single PC.
+ERP_OIDC_ISSUER_URI=http://localhost:8081/auth
