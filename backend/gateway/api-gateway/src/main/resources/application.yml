@@ -1,0 +1,62 @@
+# API gateway (Phase 2, Section 1). Static routes: discovery (Eureka, decision A8) is still open, so
+# service addresses come from configuration. Only /api/{service}/v1/** is routed.
+spring:
+  application:
+    name: api-gateway
+  autoconfigure:
+    # No in-memory users or generated passwords: the services authenticate through the IdP only (A5).
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  threads:
+    virtual:
+      enabled: true
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: master-data
+              uri: ${ERP_MASTER_DATA_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/master-data/v1/**
+              filters:
+                # The gateway already stamped this request's id; drop the downstream copy so clients see one.
+                - RemoveResponseHeader=X-Correlation-Id
+            - id: purchase
+              uri: ${ERP_PURCHASE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/purchase/v1/**
+              filters:
+                # The gateway already stamped this request's id; drop the downstream copy so clients see one.
+                - RemoveResponseHeader=X-Correlation-Id
+            - id: inventory-sales
+              uri: ${ERP_INVENTORY_SALES_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/inventory-sales/v1/**
+              filters:
+                # The gateway already stamped this request's id; drop the downstream copy so clients see one.
+                - RemoveResponseHeader=X-Correlation-Id
+            - id: finance-reporting
+              uri: ${ERP_FINANCE_REPORTING_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/finance-reporting/v1/**
+              filters:
+                # The gateway already stamped this request's id; drop the downstream copy so clients see one.
+                - RemoveResponseHeader=X-Correlation-Id
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never

@@ -1,0 +1,48 @@
+.workspace {
+  display: grid;
+  gap: var(--erp-space-5);
+  max-width: 960px;
+}
+
+.header {
+  display: grid;
+  gap: var(--erp-space-2);
+}
+
+h1 {
+  font-size: var(--erp-text-2xl);
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  color: var(--erp-color-text-muted);
+}
+
+.status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--erp-space-3);
+  align-items: start;
+  padding: var(--erp-space-5);
+  background: var(--erp-color-surface);
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--erp-color-warning);
+}
+
+.status-title {
+  font-weight: var(--erp-weight-semibold);
+}
+
+.status-body {
+  margin-top: var(--erp-space-1);
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-sm);
+}

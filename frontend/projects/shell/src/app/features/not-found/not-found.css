@@ -1,0 +1,13 @@
+section {
+  display: grid;
+  gap: var(--erp-space-3);
+  max-width: 560px;
+}
+
+h1 {
+  font-size: var(--erp-text-xl);
+}
+
+p {
+  color: var(--erp-color-text-muted);
+}

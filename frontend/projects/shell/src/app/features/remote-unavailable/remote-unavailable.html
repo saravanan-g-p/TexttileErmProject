@@ -1,0 +1,8 @@
+<section class="notice" role="alert" aria-labelledby="unavailable-title">
+  <h1 id="unavailable-title">{{ moduleLabel() }} is not available right now</h1>
+  <p>
+    It could not be loaded. This usually clears within a minute, for example after an update is
+    deployed.
+  </p>
+  <button type="button" class="retry" (click)="reload()">Try again</button>
+</section>

@@ -1,0 +1,21 @@
+<section class="intro" aria-labelledby="home-title">
+  <h1 id="home-title">Workspace</h1>
+  <p class="lead">
+    Choose a module. Each one loads on demand, so only what you open is downloaded.
+  </p>
+</section>
+
+@if (modules.length > 0) {
+  <ul class="modules" aria-label="Available modules">
+    @for (module of modules; track module.remoteName) {
+      <li>
+        <a class="module" [routerLink]="['/', module.path]">
+          <span class="module-label">{{ module.label }}</span>
+          <span class="module-description">{{ module.description }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="empty" role="status">No modules are deployed in this environment.</p>
+}

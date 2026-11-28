@@ -1,0 +1,40 @@
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" routerLink="/" aria-label="Textile ERP home">
+    <span class="brand-mark" aria-hidden="true">T</span>
+    <span class="brand-name">Textile ERP</span>
+  </a>
+  <span class="environment" data-testid="environment">{{ config.environmentName }}</span>
+</header>
+
+<div class="frame">
+  <nav class="sidenav" aria-label="Modules">
+    <ul>
+      <li>
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          Home
+        </a>
+      </li>
+      @for (module of modules; track module.remoteName) {
+        <li>
+          <a
+            [routerLink]="['/', module.path]"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >{{ module.label }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <main id="main" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

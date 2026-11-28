@@ -1,0 +1,65 @@
+:host {
+  display: grid;
+  gap: var(--erp-space-5);
+  max-width: 960px;
+}
+
+.intro {
+  display: grid;
+  gap: var(--erp-space-2);
+}
+
+h1 {
+  font-size: var(--erp-text-2xl);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  color: var(--erp-color-text-muted);
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--erp-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module {
+  display: grid;
+  gap: var(--erp-space-2);
+  height: 100%;
+  padding: var(--erp-space-5);
+  background: var(--erp-color-surface);
+  border: 1px solid var(--erp-color-border);
+  border-radius: var(--erp-radius-lg);
+  box-shadow: var(--erp-shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--erp-duration-fast) var(--erp-ease-standard),
+    box-shadow var(--erp-duration-fast) var(--erp-ease-standard);
+}
+
+.module:hover {
+  border-color: var(--erp-color-primary);
+  box-shadow: var(--erp-shadow-md);
+}
+
+.module-label {
+  font-weight: var(--erp-weight-semibold);
+}
+
+.module-description {
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-sm);
+}
+
+.empty {
+  padding: var(--erp-space-5);
+  border: 1px dashed var(--erp-color-border-strong);
+  border-radius: var(--erp-radius-lg);
+  color: var(--erp-color-text-muted);
+}

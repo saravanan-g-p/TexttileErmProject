@@ -1,0 +1,51 @@
+/* Element defaults shared by every app. Loaded after tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--erp-color-bg);
+  color: var(--erp-color-text);
+  font-family: var(--erp-font-sans);
+  font-size: var(--erp-text-md);
+  line-height: var(--erp-leading-normal);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: var(--erp-leading-tight);
+  font-weight: var(--erp-weight-semibold);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--erp-color-primary);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--erp-focus-ring);
+}
+
+.erp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
