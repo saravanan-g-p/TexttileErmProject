@@ -102,7 +102,7 @@ public class ResourceServerSecurityConfiguration {
         return converter;
     }
 
-    private static OAuth2TokenValidatorResult requireUuidSubject(Jwt jwt) {
+    static OAuth2TokenValidatorResult requireUuidSubject(Jwt jwt) {
         String subject = jwt.getSubject();
         try {
             if (subject != null && UUID.fromString(subject).toString().equals(subject.toLowerCase(Locale.ROOT))) {

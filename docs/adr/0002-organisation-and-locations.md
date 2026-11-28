@@ -1,6 +1,6 @@
 # ADR 0002: Organisation and locations (Phase 4, slice 1)
 
-- Status: proposed in the slice 1 pull request
+- Status: accepted (implemented in PR #2, merged 2026-11-28). Interpretation 5 is provisional; see the table at the end
 - Date: 2026-11-28
 - Inputs: [Phase 3 data design, Revision 2](https://claude.ai/artifact/469RCZVZfYEbU5oceTwn7g), Sections 1, 2, 3.1 and 9.1;
   [Phase 2 architecture](https://claude.ai/artifact/PzbdGjWRwjUwvwGpucYv7o), Sections 2, 5 and 8.6;
@@ -35,6 +35,21 @@ screens wait for A4 (which remote holds masters) and a login flow.
      token's `permissions` claim. The claim name is configurable.
    - Phase 2 puts roles in the token and maps them to permissions in master-data. That mapping arrives
      with the access tables (V3), and only the claim source changes then.
+
+   **Token requirements an identity provider must meet.** Interpretation 8 was approved subject to these.
+   - **Subject.** `sub` must be a UUID in its canonical 8-4-4-4-12 hex form. Upper- or lower-case hex is
+     accepted; it is stored as 16 bytes. Any other subject is refused with 401 `invalid_token`,
+     because `created_by`, `updated_by` and `audit_log.actor_id` are `BINARY(16)`. Keycloak subjects
+     already qualify. An identity provider whose `sub` is not a UUID (for example `auth0|…` or a pairwise
+     identifier) needs a mapper that puts the user's UUID in `sub`, so audit rows stay attributable.
+   - **Permission claim.** The claim named by `ERP_OIDC_AUTHORITIES_CLAIM` (default `permissions`) must be
+     a top-level claim holding either a JSON array of strings or one space-separated string. Each string
+     must match a permission name exactly, including case, with no `SCOPE_` or other prefix. Nested claims
+     such as Keycloak's `realm_access.roles` are not read. A missing claim means no permissions, so reads
+     work and writes return 403. Spring Security also adds its own `FACTOR_BEARER` authority to every
+     token, so no permission name may start with `FACTOR_`.
+   - **Audience and issuer.** `aud` must contain `ERP_OIDC_AUDIENCE` (default `erp-api`). `iss` must equal
+     `ERP_OIDC_ISSUER_URI` exactly, and that URI must serve OpenID discovery.
 6. **Concurrency.** Every update needs `If-Match` with the ETag from the last read, which is the row version.
    A missing tag returns 428 and a stale one 412.
    - Duplicate codes from parallel creates are caught by the unique key and return 409 `CODE_TAKEN`.
@@ -57,10 +72,30 @@ screens wait for A4 (which remote holds masters) and a login flow.
 | Valid state codes | Two digits are checked. The list of codes comes with the V9 reference seed |
 | Location scope on reads | Every authenticated user can read the location master. Scoped business data comes with the documents that need it |
 
-## Interpretations to confirm in review
+## Interpretations and their status
 
-1. Sites have no parent.
-2. Every stock-holding site gets all three sub-locations.
-3. PAN is required.
-4. The state code is the two-digit GST code.
-5. A site address is required, with the shape `{line1, line2?, city, pincode}`.
+This list uses the eight interpretations as numbered in the
+[slice plan](https://claude.ai/artifact/K6d8RtYjFWpT44nzbe9kdP). The PR #2 description used a shorter
+six-item list, which is replaced by this one. The user reviewed them on 2026-11-28.
+
+| # | Interpretation | Status | Where it is enforced |
+| --- | --- | --- | --- |
+| 1 | Site types have no parent; only sub-locations do | Approved | `ck_location_parent`; only site types can be created through the API |
+| 2 | Every stock-holding site gets all three sub-locations | Approved | `LocationService`; `uk_location_active_sub_slot` |
+| 3 | `is_stock_holding` cannot go from true to false | Approved | `Location.editSite`, 409 `STOCK_HOLDING_CANNOT_BE_REMOVED` |
+| 4 | PAN is required. PAN, code, financial-year start month and base currency are immutable | Approved | `legal_entity` NOT NULL and CHECKs; no API field changes them |
+| 5 | The state code is the two-digit GST state code | **Provisional**, pending CA confirmation of GST validation | Two digits only (`[0-9]{2}`). See below |
+| 6 | A site address is required, as `{line1, line2?, city, pincode}` | Approved | `ck_location_address`; request validation |
+| 7 | `transfer_route` and `document_series_definition` move out of V2 into their own slices | Approved | Decision 1 |
+| 8 | Security as in decision 5 | Approved, subject to the token requirements in decision 5 | `ResourceServerSecurityConfiguration` |
+
+**What interpretation 5 being provisional means.** The column stays a two-digit code and only its format
+is checked. Until the CA confirms the GST rules, nothing below is built or assumed:
+
+- a list of valid state codes (planned for the V9 reference seed),
+- a check that a GSTIN's first two digits match its registration's state,
+- a check that a location's state matches its tax registration's state,
+- GSTIN structure or checksum validation.
+
+Each of these needs the user's approval before it is added, because existing rows may have to be
+corrected first.
