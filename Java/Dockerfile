@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # One image recipe for every backend module. Build with, for example:
-#   docker build -f backend/Dockerfile --build-arg MODULE=services/master-data-service backend
+#   docker build -f Java/Dockerfile --build-arg MODULE=services/master-data-service Java
 # Base images: Maven 3.9.11 on Temurin 25 (build) and Temurin 25 JRE on Ubuntu Noble (runtime).
 
 FROM maven:3.9.11-eclipse-temurin-25-noble AS build

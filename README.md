@@ -11,12 +11,12 @@ This repository holds Release 1, built phase by phase from the approved designs:
 
 | Path | What it is |
 | --- | --- |
-| `backend/` | Maven multi-module build (Java 25, Spring Boot 4.2, Spring Cloud 2026.0) |
-| `backend/platform/platform-core` | UUIDv7 ids, IST business calendar, correlation ids, OIDC resource-server and default-deny security, Problem Details errors, ETag checks, outbox and audit writers, and the shared Flyway technical tables |
-| `backend/platform/platform-test` | Testcontainers MySQL 8.4 provisioned exactly like production, a local OIDC issuer that signs test tokens, and the checks every service schema must pass |
-| `backend/gateway/api-gateway` | Spring Cloud Gateway (Server Web MVC): routes `/api/{service}/v1/**` |
-| `backend/services/*` | `master-data-service`, `purchase-service`, `inventory-sales-service`, `finance-reporting-service` (decision A1) |
-| `frontend/` | Angular 22 workspace with Native Federation: `shell` host and `pos` remote |
+| `Java/` | Maven multi-module build (Java 25, Spring Boot 4.2, Spring Cloud 2026.0) |
+| `Java/platform/platform-core` | UUIDv7 ids, IST business calendar, correlation ids, OIDC resource-server and default-deny security, Problem Details errors, ETag checks, outbox and audit writers, and the shared Flyway technical tables |
+| `Java/platform/platform-test` | Testcontainers MySQL 8.4 provisioned exactly like production, a local OIDC issuer that signs test tokens, and the checks every service schema must pass |
+| `Java/gateway/api-gateway` | Spring Cloud Gateway (Server Web MVC): routes `/api/{service}/v1/**` |
+| `Java/services/*` | `master-data-service`, `purchase-service`, `inventory-sales-service`, `finance-reporting-service` (decision A1) |
+| `Angular/` | Angular 22 workspace with Native Federation: `shell` host and `pos` remote |
 | `infra/mysql/` | Schema and user provisioning template used by both Compose and the integration tests |
 | `docker-compose.yml` | MySQL, the four services, the gateway and the web front end |
 
@@ -61,12 +61,12 @@ rows.
 
 ```bash
 # Backend: unit tests plus Testcontainers integration tests (Docker must be running)
-cd backend && mvn verify
+cd Java && mvn verify
 # Unit tests only
-cd backend && mvn verify -DskipITs
+cd Java && mvn verify -DskipITs
 
 # Frontend
-cd frontend && npm ci && npm test && npm run build
+cd Angular && npm ci && npm test && npm run build
 # Local development: start the remote, then the shell
 npm run start:pos     # http://localhost:4201
 npm run start:shell   # http://localhost:4200
