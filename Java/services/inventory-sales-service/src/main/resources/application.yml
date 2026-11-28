@@ -30,7 +30,7 @@ spring:
     create-schemas: false
     clean-disabled: true
     validate-migration-naming: true
-    locations: classpath:db/migration/platform
+    locations: classpath:db/migration/platform,classpath:db/migration/inventory-sales
     placeholders:
       runtime_user: ${spring.datasource.username}
       runtime_user_host: ${ERP_DB_RUNTIME_USER_HOST:%}

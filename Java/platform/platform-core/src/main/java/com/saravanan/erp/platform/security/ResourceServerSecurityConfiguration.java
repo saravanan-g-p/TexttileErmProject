@@ -59,6 +59,9 @@ public class ResourceServerSecurityConfiguration {
                         // Service-to-service event delivery; the endpoint checks the shared event token itself.
                         .requestMatchers(HttpMethod.POST, "/internal/events/v1").permitAll()
                         .requestMatchers(publicPaths).permitAll()
+                        // The error page the container forwards to after a failure, so a 500 is not reported as 403.
+                        // It never includes messages or stack traces (server.error settings).
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
