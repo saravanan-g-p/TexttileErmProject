@@ -7,3 +7,15 @@
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.legal_entity TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.tax_registration TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.location TO '${runtime_user}'@'${runtime_user_host}';
+
+-- Catalog (V3). Units are seeded and read-only (decision D5). Conversions are append-only: a change is a new
+-- row with a later effective date, so the runtime user cannot update one. The barcode counter row is only
+-- ever advanced.
+GRANT SELECT ON `${flyway:defaultSchema}`.uom TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.category TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.brand TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.product TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.variant TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.barcode TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, UPDATE ON `${flyway:defaultSchema}`.barcode_counter TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT ON `${flyway:defaultSchema}`.uom_conversion TO '${runtime_user}'@'${runtime_user_host}';

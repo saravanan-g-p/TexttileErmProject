@@ -34,6 +34,15 @@ the token's `permissions` claim. Updates need `If-Match` with the ETag from the 
 | `/legal-entities` | list, get, create, update name, `:deactivate`, `:activate` | `org.legal-entity.manage` |
 | `/tax-registrations` | list, get, create, update type and end date | `org.tax-registration.manage` |
 | `/locations` | paged search, get, create site (sub-locations follow), update, `:deactivate`, `:activate` | `org.location.manage` |
+| `/uoms` | list, get (seeded MTR, PCS, ROLL, BDL; read-only) | none |
+| `/categories` | paged search (`parentId=root` for the top level), get with path, create, update, `:deactivate`, `:activate` | `catalog.category.manage` |
+| `/brands` | paged search, get, create, update, `:deactivate`, `:activate` | `catalog.brand.manage` |
+| `/products` | paged search, get with variants and conversions, create with first variants, update, `:deactivate`, `:activate`, add variant, add unit conversion | `catalog.product.manage` |
+| `/variants` | paged search (`productId`, exact `sku`), get with barcodes, update MRP and attributes, `:deactivate`, `:activate` | `catalog.product.manage` |
+| `/variants/{id}/barcodes`, `/barcodes/{code}` | issue an EAN-13 (prefix 21) or register a vendor code, exact lookup, `:deactivate` (never reactivated) | `catalog.barcode.manage` |
+
+Catalog rules and the `catalog.variant.changed.v1` event are described in
+[ADR 0003](docs/adr/0003-catalog-core.md).
 
 ## Run it
 

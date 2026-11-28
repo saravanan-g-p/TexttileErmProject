@@ -1,11 +1,11 @@
 package com.saravanan.erp.masterdata.organisation.location;
 
-import com.saravanan.erp.masterdata.organisation.Changes;
-import com.saravanan.erp.masterdata.organisation.ConstraintNames;
 import com.saravanan.erp.masterdata.organisation.legalentity.LegalEntity;
 import com.saravanan.erp.masterdata.organisation.legalentity.LegalEntityRepository;
 import com.saravanan.erp.masterdata.organisation.taxregistration.TaxRegistration;
 import com.saravanan.erp.masterdata.organisation.taxregistration.TaxRegistrationRepository;
+import com.saravanan.erp.masterdata.support.Changes;
+import com.saravanan.erp.masterdata.support.ConstraintNames;
 import com.saravanan.erp.platform.audit.AuditEntry;
 import com.saravanan.erp.platform.audit.AuditWriter;
 import com.saravanan.erp.platform.id.UuidV7;

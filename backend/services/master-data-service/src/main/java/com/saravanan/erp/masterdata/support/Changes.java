@@ -1,4 +1,4 @@
-package com.saravanan.erp.masterdata.organisation;
+package com.saravanan.erp.masterdata.support;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
