@@ -30,7 +30,7 @@ spring:
     create-schemas: false
     clean-disabled: true
     validate-migration-naming: true
-    locations: classpath:db/migration/platform
+    locations: classpath:db/migration/platform,classpath:db/migration/finance-reporting
     placeholders:
       runtime_user: ${spring.datasource.username}
       runtime_user_host: ${ERP_DB_RUNTIME_USER_HOST:%}
@@ -85,3 +85,22 @@ management:
         # Phase 2, Section 8.4: ready means the database is reachable and migrations have applied.
         readiness:
           include: readinessState,db
+
+# [PENDING-P4] Neutral ledger codes written into vouchers until the accounting package is chosen. Change them in
+# the external config file; the export carries whatever is set. [PROVISIONAL] ageing buckets in days.
+erp.finance:
+  ledgers:
+    purchases: ${ERP_FINANCE_LEDGER_PURCHASES:PURCHASES}
+    input-tax: ${ERP_FINANCE_LEDGER_INPUT_TAX:INPUT_TAX}
+    purchase-expenses: ${ERP_FINANCE_LEDGER_PURCHASE_EXPENSES:PURCHASE_EXPENSES}
+    purchase-returns: ${ERP_FINANCE_LEDGER_PURCHASE_RETURNS:PURCHASE_RETURNS}
+    creditors: ${ERP_FINANCE_LEDGER_CREDITORS:SUNDRY_CREDITORS}
+    sales: ${ERP_FINANCE_LEDGER_SALES:SALES}
+    sales-returns: ${ERP_FINANCE_LEDGER_SALES_RETURNS:SALES_RETURNS}
+    round-off: ${ERP_FINANCE_LEDGER_ROUND_OFF:ROUND_OFF}
+    credit-notes: ${ERP_FINANCE_LEDGER_CREDIT_NOTES:CREDIT_NOTES_PAYABLE}
+    bank: ${ERP_FINANCE_LEDGER_BANK:BANK}
+  method-ledgers:
+    CASH: ${ERP_FINANCE_LEDGER_CASH:CASH}
+    CREDIT_NOTE: ${ERP_FINANCE_LEDGER_CREDIT_NOTES:CREDIT_NOTES_PAYABLE}
+  ageing-days: ${ERP_FINANCE_AGEING_DAYS:30,60,90}

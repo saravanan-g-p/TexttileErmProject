@@ -18,3 +18,13 @@ ERP_EVENTS_TOKEN=CHANGE_ME_local_event_token_2026
 
 # Sign-in issuer (the master-data service). Leave as is for a single PC.
 ERP_OIDC_ISSUER_URI=http://localhost:8081/auth
+
+# [PENDING-P4] Ledger codes in exported vouchers. Rename to match the accounting package once it is chosen.
+#erp.finance.ledgers.purchases=PURCHASES
+#erp.finance.ledgers.creditors=SUNDRY_CREDITORS
+#erp.finance.ledgers.sales=SALES
+#erp.finance.ledgers.bank=BANK
+#erp.finance.method-ledgers.CASH=CASH
+#erp.finance.method-ledgers.UPI=BANK
+# [PROVISIONAL] Overdue buckets for vendor ageing, in days.
+#erp.finance.ageing-days=30,60,90
