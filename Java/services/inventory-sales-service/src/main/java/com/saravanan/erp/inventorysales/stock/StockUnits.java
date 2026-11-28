@@ -49,6 +49,13 @@ public class StockUnits {
     @Transactional(propagation = Propagation.MANDATORY)
     public StockUnit create(Variant variant, UUID parentUnitId, String lotNumber, BigDecimal quantity, BigDecimal unitCost,
                             String sourceType, UUID sourceId) {
+        return create(variant, parentUnitId, lotNumber, quantity, unitCost, sourceType, sourceId, null);
+    }
+
+    /** As above, recording the source document's line or unit id ({@code sourceRef}) for later lookups. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public StockUnit create(Variant variant, UUID parentUnitId, String lotNumber, BigDecimal quantity, BigDecimal unitCost,
+                            String sourceType, UUID sourceId, UUID sourceRef) {
         if (!variant.tracked()) {
             throw new IllegalArgumentException(variant.sku() + " is not tracked by unit");
         }
@@ -58,12 +65,12 @@ public class StockUnits {
         BigDecimal cost = unitCost.setScale(4, RoundingMode.HALF_UP);
         jdbc.sql("""
                 INSERT INTO stock_unit (id, label_code, variant_id, unit_type, parent_unit_id, lot_number, initial_quantity, unit_cost,
-                    source_type, source_id, created_at)
-                VALUES (:id, :label, :variant, :type, :parent, :lot, :qty, :cost, :stype, :sid, :now)
+                    source_type, source_id, source_ref, created_at)
+                VALUES (:id, :label, :variant, :type, :parent, :lot, :qty, :cost, :stype, :sid, :sref, :now)
                 """).param("id", Sql.id(id)).param("label", label).param("variant", Sql.id(variant.id()))
                 .param("type", variant.trackingMode()).param("parent", Sql.id(parentUnitId)).param("lot", lotNumber)
                 .param("qty", quantity).param("cost", cost).param("stype", sourceType).param("sid", Sql.id(sourceId))
-                .param("now", Sql.ts(now)).update();
+                .param("sref", Sql.id(sourceRef)).param("now", Sql.ts(now)).update();
         return new StockUnit(id, label, variant.id(), variant.trackingMode(), parentUnitId, lotNumber, quantity, cost, sourceType,
                 sourceId, now);
     }
@@ -74,6 +81,11 @@ public class StockUnits {
 
     public Optional<StockUnit> byLabel(String label) {
         return jdbc.sql("SELECT * FROM stock_unit WHERE label_code = :label").param("label", label).query(StockUnits::map).optional();
+    }
+
+    public Optional<StockUnit> bySourceRef(String sourceType, UUID sourceRef) {
+        return jdbc.sql("SELECT * FROM stock_unit WHERE source_type = :t AND source_ref = :r").param("t", sourceType)
+                .param("r", Sql.id(sourceRef)).query(StockUnits::map).optional();
     }
 
     public java.util.List<StockUnit> bySource(String sourceType, UUID sourceId) {
