@@ -4,11 +4,11 @@
 !.env.example
 
 # Build output
-backend/**/target/
-frontend/dist/
-frontend/.angular/
-frontend/node_modules/
-frontend/coverage/
+Java/**/target/
+Angular/dist/
+Angular/.angular/
+Angular/node_modules/
+Angular/coverage/
 
 # IDE and OS
 .idea/

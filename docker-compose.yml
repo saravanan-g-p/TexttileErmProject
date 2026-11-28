@@ -56,7 +56,7 @@ services:
 
   master-data-service:
     build:
-      context: ./backend
+      context: ./Java
       args:
         MODULE: services/master-data-service
     environment:
@@ -72,7 +72,7 @@ services:
 
   purchase-service:
     build:
-      context: ./backend
+      context: ./Java
       args:
         MODULE: services/purchase-service
     environment:
@@ -88,7 +88,7 @@ services:
 
   inventory-sales-service:
     build:
-      context: ./backend
+      context: ./Java
       args:
         MODULE: services/inventory-sales-service
     environment:
@@ -104,7 +104,7 @@ services:
 
   finance-reporting-service:
     build:
-      context: ./backend
+      context: ./Java
       args:
         MODULE: services/finance-reporting-service
     environment:
@@ -120,7 +120,7 @@ services:
 
   api-gateway:
     build:
-      context: ./backend
+      context: ./Java
       args:
         MODULE: gateway/api-gateway
     environment:
@@ -145,7 +145,7 @@ services:
 
   web:
     build:
-      context: ./frontend
+      context: ./Angular
     depends_on:
       api-gateway:
         condition: service_healthy
