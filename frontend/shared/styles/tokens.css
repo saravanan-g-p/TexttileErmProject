@@ -1,0 +1,79 @@
+/*
+ * Design tokens shared by the shell and every remote. Light theme only for Release 1.
+ * Components use these variables, never raw values, so a theme change is a token change.
+ */
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --erp-color-primary: #0014d1;
+  --erp-color-primary-hover: #0010a8;
+  --erp-color-primary-pressed: #000c80;
+  --erp-color-primary-subtle: #eef0ff;
+  --erp-color-on-primary: #ffffff;
+
+  /* Neutrals */
+  --erp-color-bg: #f6f7f9;
+  --erp-color-surface: #ffffff;
+  --erp-color-surface-muted: #f1f2f5;
+  --erp-color-border: #e1e4ea;
+  --erp-color-border-strong: #c9ced8;
+  --erp-color-text: #11131a;
+  --erp-color-text-muted: #5a6170;
+  --erp-color-text-subtle: #7c8394;
+
+  /* Status */
+  --erp-color-success: #0f7b3f;
+  --erp-color-warning: #9a5b00;
+  --erp-color-danger: #b42318;
+  --erp-color-danger-subtle: #fef3f2;
+
+  /* Focus: visible on white and on the primary colour (WCAG 2.2 focus appearance). */
+  --erp-focus-ring: 0 0 0 2px var(--erp-color-surface), 0 0 0 4px var(--erp-color-primary);
+
+  /* Typography: system stack, so branch terminals render without downloading fonts. */
+  --erp-font-sans:
+    'Inter', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --erp-font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+  --erp-text-xs: 0.75rem;
+  --erp-text-sm: 0.875rem;
+  --erp-text-md: 1rem;
+  --erp-text-lg: 1.125rem;
+  --erp-text-xl: 1.375rem;
+  --erp-text-2xl: 1.75rem;
+  --erp-leading-tight: 1.25;
+  --erp-leading-normal: 1.5;
+  --erp-weight-regular: 400;
+  --erp-weight-medium: 500;
+  --erp-weight-semibold: 600;
+
+  /* Spacing: 4px scale */
+  --erp-space-1: 0.25rem;
+  --erp-space-2: 0.5rem;
+  --erp-space-3: 0.75rem;
+  --erp-space-4: 1rem;
+  --erp-space-5: 1.5rem;
+  --erp-space-6: 2rem;
+  --erp-space-7: 3rem;
+
+  /* Shape and depth */
+  --erp-radius-sm: 6px;
+  --erp-radius-md: 10px;
+  --erp-radius-lg: 14px;
+  --erp-shadow-sm: 0 1px 2px rgb(17 19 26 / 6%);
+  --erp-shadow-md: 0 4px 16px rgb(17 19 26 / 8%);
+
+  /* Layout */
+  --erp-topbar-height: 56px;
+  --erp-sidenav-width: 232px;
+
+  /* Motion */
+  --erp-duration-fast: 120ms;
+  --erp-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --erp-duration-fast: 0ms;
+  }
+}

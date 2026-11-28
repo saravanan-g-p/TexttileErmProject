@@ -1,0 +1,153 @@
+# Local and test environment (Phase 2, Section 8: Compose on Docker hosts).
+#   cp .env.example .env   # then set real passwords
+#   docker compose up --build
+# Open http://localhost:8080. Only the web entry point and MySQL (bound to localhost) are published.
+#
+# Not included yet, on purpose: Kafka (hosting deferred under A6; it arrives with the outbox relay),
+# an identity provider (decision A5 is open) and Eureka (A8 is open; gateway routes are static).
+
+name: textile-erp
+
+x-service-db-env: &service-db-env
+  ERP_DB_HOST: mysql
+  ERP_DB_PORT: "3306"
+  TZ: UTC
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+
+x-java-healthcheck: &java-healthcheck
+  # The JRE image has no curl; bash's /dev/tcp is enough to read the readiness probe.
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 40s
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env}
+      MASTER_DATA_DB_MIGRATION_PASSWORD: ${MASTER_DATA_DB_MIGRATION_PASSWORD:?set in .env}
+      MASTER_DATA_DB_RUNTIME_PASSWORD: ${MASTER_DATA_DB_RUNTIME_PASSWORD:?set in .env}
+      PURCHASE_DB_MIGRATION_PASSWORD: ${PURCHASE_DB_MIGRATION_PASSWORD:?set in .env}
+      PURCHASE_DB_RUNTIME_PASSWORD: ${PURCHASE_DB_RUNTIME_PASSWORD:?set in .env}
+      INVENTORY_SALES_DB_MIGRATION_PASSWORD: ${INVENTORY_SALES_DB_MIGRATION_PASSWORD:?set in .env}
+      INVENTORY_SALES_DB_RUNTIME_PASSWORD: ${INVENTORY_SALES_DB_RUNTIME_PASSWORD:?set in .env}
+      FINANCE_REPORTING_DB_MIGRATION_PASSWORD: ${FINANCE_REPORTING_DB_MIGRATION_PASSWORD:?set in .env}
+      FINANCE_REPORTING_DB_RUNTIME_PASSWORD: ${FINANCE_REPORTING_DB_RUNTIME_PASSWORD:?set in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./infra/mysql/provision-service-schema.sql.tpl:/erp/provision-service-schema.sql.tpl:ro
+    ports:
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  master-data-service:
+    build:
+      context: ./backend
+      args:
+        MODULE: services/master-data-service
+    environment:
+      <<: *service-db-env
+      MASTER_DATA_DB_MIGRATION_PASSWORD: ${MASTER_DATA_DB_MIGRATION_PASSWORD:?set in .env}
+      MASTER_DATA_DB_RUNTIME_PASSWORD: ${MASTER_DATA_DB_RUNTIME_PASSWORD:?set in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+
+  purchase-service:
+    build:
+      context: ./backend
+      args:
+        MODULE: services/purchase-service
+    environment:
+      <<: *service-db-env
+      PURCHASE_DB_MIGRATION_PASSWORD: ${PURCHASE_DB_MIGRATION_PASSWORD:?set in .env}
+      PURCHASE_DB_RUNTIME_PASSWORD: ${PURCHASE_DB_RUNTIME_PASSWORD:?set in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+
+  inventory-sales-service:
+    build:
+      context: ./backend
+      args:
+        MODULE: services/inventory-sales-service
+    environment:
+      <<: *service-db-env
+      INVENTORY_SALES_DB_MIGRATION_PASSWORD: ${INVENTORY_SALES_DB_MIGRATION_PASSWORD:?set in .env}
+      INVENTORY_SALES_DB_RUNTIME_PASSWORD: ${INVENTORY_SALES_DB_RUNTIME_PASSWORD:?set in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8083 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+
+  finance-reporting-service:
+    build:
+      context: ./backend
+      args:
+        MODULE: services/finance-reporting-service
+    environment:
+      <<: *service-db-env
+      FINANCE_REPORTING_DB_MIGRATION_PASSWORD: ${FINANCE_REPORTING_DB_MIGRATION_PASSWORD:?set in .env}
+      FINANCE_REPORTING_DB_RUNTIME_PASSWORD: ${FINANCE_REPORTING_DB_RUNTIME_PASSWORD:?set in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8084 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+
+  api-gateway:
+    build:
+      context: ./backend
+      args:
+        MODULE: gateway/api-gateway
+    environment:
+      TZ: UTC
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      ERP_MASTER_DATA_URL: http://master-data-service:8081
+      ERP_PURCHASE_URL: http://purchase-service:8082
+      ERP_INVENTORY_SALES_URL: http://inventory-sales-service:8083
+      ERP_FINANCE_REPORTING_URL: http://finance-reporting-service:8084
+    depends_on:
+      master-data-service:
+        condition: service_healthy
+      purchase-service:
+        condition: service_healthy
+      inventory-sales-service:
+        condition: service_healthy
+      finance-reporting-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+
+  web:
+    build:
+      context: ./frontend
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "${ERP_WEB_PORT:-8080}:80"
+
+volumes:
+  mysql-data:
