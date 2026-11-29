@@ -125,8 +125,15 @@ export class TransferEditor {
     );
   }
 
+  /** Work for a line; prepared on first use because the record renders before load() resolves. */
   protected w(lineId: string): Work {
-    return this.work.get(lineId)!;
+    if (!this.work.has(lineId)) {
+      const t = this.doc.record();
+      if (t) {
+        this.prepare(t);
+      }
+    }
+    return this.work.get(lineId) ?? { quantity: 0, picked: [], received: new Map() };
   }
 
   protected add(option: LookupOption<VariantRow> | null): void {

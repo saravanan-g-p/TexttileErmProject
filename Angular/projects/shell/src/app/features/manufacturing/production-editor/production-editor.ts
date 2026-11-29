@@ -122,8 +122,14 @@ export class ProductionEditor {
     this.issueKey.update((k) => k + 1);
   }
 
+  /** Issue entry for a component; created on first use because the record renders before load() resolves. */
   protected issue(id: string): Issue {
-    return this.issues.get(id)!;
+    let entry = this.issues.get(id);
+    if (!entry) {
+      entry = { quantity: null, picked: [] };
+      this.issues.set(id, entry);
+    }
+    return entry;
   }
 
   protected add(option: LookupOption<VariantRow> | null): void {

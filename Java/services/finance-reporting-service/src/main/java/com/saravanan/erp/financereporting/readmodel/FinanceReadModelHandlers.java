@@ -19,7 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 @Configuration
 public class FinanceReadModelHandlers {
 
-    public record VendorChanged(UUID id, String code, String name, String gstin, int paymentTermsDays, boolean active, int version) {
+    public record VendorChanged(UUID vendorId, String code, String name, String gstin, int paymentTermsDays, boolean active, int version) {
     }
 
     public record LocationChanged(UUID locationId, String code, String name, String locationType, UUID siteLocationId, boolean active,
@@ -42,7 +42,7 @@ public class FinanceReadModelHandlers {
                         is_active = IF(%1$s, n.is_active, rm_vendor.is_active), updated_at = IF(%1$s, n.updated_at, rm_vendor.updated_at),
                         source_version = GREATEST(n.source_version, rm_vendor.source_version)
                     """.formatted(NEWER.formatted("rm_vendor")))
-                    .param("id", Sql.id(v.id())).param("code", v.code()).param("name", v.name()).param("gstin", v.gstin())
+                    .param("id", Sql.id(v.vendorId())).param("code", v.code()).param("name", v.name()).param("gstin", v.gstin())
                     .param("terms", v.paymentTermsDays()).param("active", v.active()).param("version", v.version())
                     .param("now", Sql.ts(clock.instant())).update();
         });
