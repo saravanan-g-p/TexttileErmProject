@@ -19,3 +19,11 @@ GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.variant TO '${runtime_
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.barcode TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, UPDATE ON `${flyway:defaultSchema}`.barcode_counter TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT ON `${flyway:defaultSchema}`.uom_conversion TO '${runtime_user}'@'${runtime_user_host}';
+
+-- Access (V4). Role permissions and user role or location links are replaced as a set, so the runtime user
+-- may delete those link rows; users and roles themselves are never deleted, only deactivated.
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.access_role TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, DELETE ON `${flyway:defaultSchema}`.access_role_permission TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.app_user TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, DELETE ON `${flyway:defaultSchema}`.app_user_role TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, DELETE ON `${flyway:defaultSchema}`.app_user_location TO '${runtime_user}'@'${runtime_user_host}';

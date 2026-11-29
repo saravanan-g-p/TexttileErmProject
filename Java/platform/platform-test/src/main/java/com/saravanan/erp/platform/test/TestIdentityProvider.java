@@ -123,7 +123,19 @@ public final class TestIdentityProvider {
                 .expirationTime(Date.from(expiresAt))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("permissions", List.of(permissions))
+                .claim("name", "Test user")
+                .claim("allLocations", true)
                 .build();
+    }
+
+    /** A token limited to the given locations, as the ERP sign-in issues for branch staff. */
+    public String tokenForLocations(UUID subject, List<UUID> locations, String... permissions) {
+        JWTClaimsSet base = claims(subject.toString(), AUDIENCE, Instant.now().plus(Duration.ofMinutes(5)), permissions);
+        JWTClaimsSet scoped = new JWTClaimsSet.Builder(base)
+                .claim("allLocations", false)
+                .claim("locations", locations.stream().map(UUID::toString).toList())
+                .build();
+        return sign(signingKey, scoped);
     }
 
     private static String sign(RSAKey key, JWTClaimsSet claims) {

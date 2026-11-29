@@ -75,7 +75,7 @@ class CatalogApiIT {
     // ---------------------------------------------------------------- migration and units
 
     @Test
-    void flywayHistoryHoldsExactlyV1V2AndV3AndTheUnitsAreSeeded() throws Exception {
+    void flywayHistoryStartsWithV1V2AndV3AndTheUnitsAreSeeded() throws Exception {
         List<String> versions = new ArrayList<>();
         try (Connection connection = ServiceDatabase.connectAsRuntimeUser(SCHEMA);
              Statement statement = connection.createStatement();
@@ -86,7 +86,7 @@ class CatalogApiIT {
                 versions.add(rs.getString("version"));
             }
         }
-        assertThat(versions).containsExactly("1", "2", "3");
+        assertThat(versions).startsWith("1", "2", "3").doesNotHaveDuplicates();
 
         JsonNode units = get(BASE + "/uoms");
         Map<String, Integer> decimals = new LinkedHashMap<>();
@@ -857,7 +857,9 @@ class CatalogApiIT {
     }
 
     private static String newCode(String prefix) {
-        return prefix + "-" + Long.toString(ThreadLocalRandom.current().nextLong(36L * 36 * 36 * 36 * 36 * 36), 36).toUpperCase(Locale.ROOT);
+        // Always six characters: a short random part made SKU-length checks in these tests fail now and then.
+        String random = Long.toString(ThreadLocalRandom.current().nextLong(36L * 36 * 36 * 36 * 36 * 36), 36).toUpperCase(Locale.ROOT);
+        return prefix + "-" + "0".repeat(6 - random.length()) + random;
     }
 
     private static String newPrefix() {

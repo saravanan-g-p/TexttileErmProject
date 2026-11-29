@@ -1,5 +1,6 @@
 package com.saravanan.erp.platform.security;
 
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -13,13 +14,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     no identity provider is configured.
  * @param audience required {@code aud} value (Phase 2: {@code erp-api}).
  * @param authoritiesClaim token claim that lists the caller's permission strings, such as
- *     {@code org.location.manage}. Replaced by the role-to-permission mapping when the access tables arrive.
+ *     {@code org.location.manage}. The ERP sign-in service puts each user's role permissions here.
+ * @param publicPaths extra paths that need no token, such as the sign-in endpoint of the service that issues
+ *     tokens. Empty for every other service.
  */
 @ConfigurationProperties("erp.security.oidc")
 public record OidcProperties(
         String issuerUri,
         @DefaultValue("erp-api") String audience,
-        @DefaultValue("permissions") String authoritiesClaim) {
+        @DefaultValue("permissions") String authoritiesClaim,
+        @DefaultValue List<String> publicPaths) {
 
     public boolean issuerConfigured() {
         return issuerUri != null && !issuerUri.isBlank();

@@ -6,6 +6,9 @@ This repository holds Release 1, built phase by phase from the approved designs:
 - Phase 1 business analysis, Phase 2 architecture (its decision record is authoritative) and Phase 3 data
   design Revision 2. Links are in [docs/adr/0001-phase-4-scaffold.md](docs/adr/0001-phase-4-scaffold.md).
 - Slice 1, organisation and locations: [docs/adr/0002-organisation-and-locations.md](docs/adr/0002-organisation-and-locations.md).
+- Platform for the local run (config, events, numbering, sign-in): [docs/adr/0004-platform-local-run-events-sign-in.md](docs/adr/0004-platform-local-run-events-sign-in.md).
+
+**Run it on one PC:** [docs/local-development.md](docs/local-development.md).
 
 ## What is here
 
@@ -25,12 +28,15 @@ legal entities, tax registrations and locations in `master-data-service`.
 
 ## APIs so far
 
-All under `/api/master-data/v1` through the gateway. Callers need a bearer token from the OpenID Connect issuer
-in `ERP_OIDC_ISSUER_URI`; without one configured, every API call answers 401. Writes also need a permission in
+All under `/api/master-data/v1`. Callers need a bearer token from `POST /api/master-data/v1/auth/login` (or another
+OpenID Connect issuer set in `ERP_OIDC_ISSUER_URI`). Writes also need a permission in
 the token's `permissions` claim. Updates need `If-Match` with the ETag from the last read.
 
 | Resource | Operations | Write permission |
 | --- | --- | --- |
+| `/auth/login`, `/auth/me`, `/auth/change-password` | sign in, current user, change own password | none |
+| `/users` | paged search, get, create, update roles and locations, `:reset-password`, `:unlock`, `:deactivate`, `:activate` | `access.user.manage` |
+| `/roles`, `/permissions` | list, get, create, update permissions, `:deactivate`, `:activate`; permission catalog | `access.role.manage` |
 | `/legal-entities` | list, get, create, update name, `:deactivate`, `:activate` | `org.legal-entity.manage` |
 | `/tax-registrations` | list, get, create, update type and end date | `org.tax-registration.manage` |
 | `/locations` | paged search, get, create site (sub-locations follow), update, `:deactivate`, `:activate` | `org.location.manage` |

@@ -16,7 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
  */
 class TokenRequirementsTest {
 
-    private static final OidcProperties DEFAULTS = new OidcProperties("http://issuer.example", "erp-api", "permissions");
+    private static final OidcProperties DEFAULTS = new OidcProperties("http://issuer.example", "erp-api", "permissions", java.util.List.of());
 
     @Test
     void acceptsCanonicalUuidSubjectInEitherCase() {
@@ -57,7 +57,7 @@ class TokenRequirementsTest {
 
     @Test
     void claimNameIsConfigurable() {
-        OidcProperties custom = new OidcProperties("http://issuer.example", "erp-api", "erp_permissions");
+        OidcProperties custom = new OidcProperties("http://issuer.example", "erp-api", "erp_permissions", java.util.List.of());
         assertThat(authorities(custom, b -> b
                 .claim("erp_permissions", List.of("org.location.manage"))
                 .claim("permissions", List.of("org.legal-entity.manage"))))

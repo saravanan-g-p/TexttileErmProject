@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------------------------------
+# purchase-service local settings. Copy this file to %ERP_CONFIG_DIR%\purchase-service.properties (default D:\erp-config)
+# and replace every value marked CHANGE_ME. This folder is outside the repository: never commit it.
+# Passwords: letters, digits and underscore only (they are also used in the provisioning SQL).
+# ---------------------------------------------------------------------------------------------------
+
+# MySQL 8.4 server (separate server or this PC)
+ERP_DB_HOST=localhost
+ERP_DB_PORT=3306
+PURCHASE_DB_MIGRATION_USER=purchase_migrator
+PURCHASE_DB_MIGRATION_PASSWORD=CHANGE_ME_pu_migration_pw1
+PURCHASE_DB_RUNTIME_USER=purchase_app
+PURCHASE_DB_RUNTIME_PASSWORD=CHANGE_ME_pu_runtime_pw1
+
+# Event delivery between the four services. Same token in all four files.
+ERP_EVENTS_TRANSPORT=http
+ERP_EVENTS_TOKEN=CHANGE_ME_local_event_token_2026
+
+# Sign-in issuer (the master-data service). Leave as is for a single PC.
+ERP_OIDC_ISSUER_URI=http://localhost:8081/auth
