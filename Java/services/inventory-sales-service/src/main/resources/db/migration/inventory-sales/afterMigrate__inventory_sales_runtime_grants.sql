@@ -13,3 +13,6 @@ GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.variant_cost TO '${run
 GRANT SELECT, INSERT ON `${flyway:defaultSchema}`.stock_ledger TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.stock_adjustment TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, UPDATE (stock_unit_id) ON `${flyway:defaultSchema}`.stock_adjustment_line TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.stock_transfer TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.stock_transfer_line TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.stock_transfer_unit TO '${runtime_user}'@'${runtime_user_host}';
