@@ -12,6 +12,8 @@
   </parent>
 
   <artifactId>purchase-service</artifactId>
+  <!-- jar by default (java -jar); -Ptomcat builds purchase.war for an external Tomcat 11. -->
+  <packaging>${erp.packaging}</packaging>
   <name>purchase-service</name>
   <description>Purchasing: purchase orders and revisions, goods receipts, QC, landed cost, invoices and three-way match, returns, debit notes and cost adjustment requests.</description>
 
@@ -86,4 +88,29 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <!-- mvn -Ptomcat package: a WAR for Tomcat 11, deployed at /purchase (see docs/tomcat-deployment.md). -->
+      <id>tomcat</id>
+      <properties>
+        <erp.packaging>war</erp.packaging>
+      </properties>
+      <dependencies>
+        <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-tomcat-runtime</artifactId>
+          <scope>provided</scope>
+        </dependency>
+        <dependency>
+          <!-- Still needed inside Tomcat (servlet application context); only the embedded server is provided. -->
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-web-server</artifactId>
+        </dependency>
+      </dependencies>
+      <build>
+        <finalName>purchase</finalName>
+      </build>
+    </profile>
+  </profiles>
 </project>

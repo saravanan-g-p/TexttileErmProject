@@ -12,6 +12,8 @@
   </parent>
 
   <artifactId>inventory-sales-service</artifactId>
+  <!-- jar by default (java -jar); -Ptomcat builds inventory-sales.war for an external Tomcat 11. -->
+  <packaging>${erp.packaging}</packaging>
   <name>inventory-sales-service</name>
   <description>Inventory and sales: the stock ledger, stock units, transfers, walk-in POS, customers and returns. The only writer of stock.</description>
 
@@ -86,4 +88,29 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <!-- mvn -Ptomcat package: a WAR for Tomcat 11, deployed at /inventory-sales (see docs/tomcat-deployment.md). -->
+      <id>tomcat</id>
+      <properties>
+        <erp.packaging>war</erp.packaging>
+      </properties>
+      <dependencies>
+        <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-tomcat-runtime</artifactId>
+          <scope>provided</scope>
+        </dependency>
+        <dependency>
+          <!-- Still needed inside Tomcat (servlet application context); only the embedded server is provided. -->
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-web-server</artifactId>
+        </dependency>
+      </dependencies>
+      <build>
+        <finalName>inventory-sales</finalName>
+      </build>
+    </profile>
+  </profiles>
 </project>
