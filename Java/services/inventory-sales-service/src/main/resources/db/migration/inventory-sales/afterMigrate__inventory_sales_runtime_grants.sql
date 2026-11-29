@@ -25,3 +25,5 @@ GRANT SELECT, INSERT ON `${flyway:defaultSchema}`.sales_return TO '${runtime_use
 GRANT SELECT, INSERT ON `${flyway:defaultSchema}`.sales_return_line TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.credit_note TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.credit_note_redemption TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.production_order TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.production_component TO '${runtime_user}'@'${runtime_user_host}';
