@@ -27,3 +27,8 @@ GRANT SELECT, INSERT, DELETE ON `${flyway:defaultSchema}`.access_role_permission
 GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.app_user TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, DELETE ON `${flyway:defaultSchema}`.app_user_role TO '${runtime_user}'@'${runtime_user_host}';
 GRANT SELECT, INSERT, DELETE ON `${flyway:defaultSchema}`.app_user_location TO '${runtime_user}'@'${runtime_user_host}';
+
+-- Partners, payment methods and prices (V5). Prices are append-only.
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.vendor TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT, UPDATE ON `${flyway:defaultSchema}`.payment_method TO '${runtime_user}'@'${runtime_user_host}';
+GRANT SELECT, INSERT ON `${flyway:defaultSchema}`.selling_price TO '${runtime_user}'@'${runtime_user_host}';
