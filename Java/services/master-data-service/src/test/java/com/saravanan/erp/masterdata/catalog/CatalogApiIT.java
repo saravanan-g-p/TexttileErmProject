@@ -857,7 +857,9 @@ class CatalogApiIT {
     }
 
     private static String newCode(String prefix) {
-        return prefix + "-" + Long.toString(ThreadLocalRandom.current().nextLong(36L * 36 * 36 * 36 * 36 * 36), 36).toUpperCase(Locale.ROOT);
+        // Always six characters: a short random part made SKU-length checks in these tests fail now and then.
+        String random = Long.toString(ThreadLocalRandom.current().nextLong(36L * 36 * 36 * 36 * 36 * 36), 36).toUpperCase(Locale.ROOT);
+        return prefix + "-" + "0".repeat(6 - random.length()) + random;
     }
 
     private static String newPrefix() {
