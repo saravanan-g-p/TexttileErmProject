@@ -135,6 +135,40 @@ class StockApiIT {
         assertThat(posting.balance(site.transit(), item, null)).isEqualByComparingTo("4");
     }
 
+    @Test
+    void postedGrnReceivesAcceptedGoodsAndQuarantinesRejectsUntilReturned() {
+        InventoryFixtures fx = new InventoryFixtures(dispatcher);
+        InventoryFixtures.Site site = fx.site("BRANCH");
+        UUID shirt = fx.variant("NONE", new BigDecimal("800"), List.of());
+        UUID silk = fx.variant("ROLL", new BigDecimal("400"), List.of());
+        UUID grnId = UuidV7.generate();
+        UUID goodRoll = UuidV7.generate();
+        UUID badRoll = UuidV7.generate();
+        UUID actor = UUID.randomUUID();
+        fx.send("purchase.grn.posted", Map.of("grnId", grnId, "number", "GRN/X/1", "siteId", site.id(), "businessDate", "2026-11-28",
+                "postedBy", actor, "lines", List.of(
+                        Map.of("grnLineId", UuidV7.generate(), "variantId", shirt, "acceptedQuantity", 8, "rejectedQuantity", 2,
+                                "unitPrice", 100, "landedUnitCost", 105.1724, "units", List.of()),
+                        Map.of("grnLineId", UuidV7.generate(), "variantId", silk, "acceptedQuantity", 25, "rejectedQuantity", 26,
+                                "unitPrice", 200, "landedUnitCost", 210.3448, "units", List.of(
+                                        Map.of("unitRef", goodRoll, "quantity", 25, "accepted", true),
+                                        Map.of("unitRef", badRoll, "quantity", 26, "lotNumber", "L2", "accepted", false))))));
+        assertThat(posting.balance(site.id(), shirt, null)).isEqualByComparingTo("8");
+        assertThat(posting.balance(site.quarantine(), shirt, null)).isEqualByComparingTo("2");
+        JsonNode site1 = api.expect(200, "GET", BASE + "/stock?locationId=" + site.id() + "&variantId=" + silk, clerk, null);
+        assertThat(site1.get("items").get(0).get("label").asString()).matches("22[0-9]{11}");
+        assertThat(site1.get("items").get(0).get("unitCost").decimalValue()).isEqualByComparingTo("210.3448");
+        JsonNode quarantined = api.expect(200, "GET", BASE + "/stock?locationId=" + site.quarantine() + "&variantId=" + silk, clerk, null);
+        assertThat(quarantined.get("items").get(0).get("quantity").decimalValue()).isEqualByComparingTo("26");
+
+        fx.send("purchase.return.posted", Map.of("returnId", UuidV7.generate(), "number", "PRN/X/1", "grnId", grnId, "siteId", site.id(),
+                "businessDate", "2026-11-28", "postedBy", actor, "lines", List.of(
+                        Map.of("variantId", shirt, "quantity", 2, "unitPrice", 100),
+                        Map.of("variantId", silk, "grnUnitRef", badRoll, "quantity", 26, "unitPrice", 200))));
+        assertThat(posting.balance(site.quarantine(), shirt, null)).isZero();
+        assertThat(api.expect(200, "GET", BASE + "/stock?locationId=" + site.quarantine(), clerk, null).get("totalItems").asInt()).isZero();
+    }
+
     private List<LedgerRow> post(UUID actor, Movement... movements) {
         return transactions.execute(status -> posting.post(new Posting("TEST", UuidV7.generate(), null, null, null, actor, List.of(movements))));
     }

@@ -18,3 +18,9 @@ ERP_EVENTS_TOKEN=CHANGE_ME_local_event_token_2026
 
 # Sign-in issuer (the master-data service). Leave as is for a single PC.
 ERP_OIDC_ISSUER_URI=http://localhost:8081/auth
+
+# [PROVISIONAL] Purchasing tolerances. Change when the business confirms them.
+# How far a GRN may exceed the ordered quantity per line, in percent (fabric rolls rarely measure exactly).
+erp.purchase.over-receipt-percent=5
+# How far an invoice price may differ from the received price and still match, in percent.
+erp.purchase.price-tolerance-percent=0

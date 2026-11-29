@@ -30,7 +30,7 @@ spring:
     create-schemas: false
     clean-disabled: true
     validate-migration-naming: true
-    locations: classpath:db/migration/platform
+    locations: classpath:db/migration/platform,classpath:db/migration/purchase
     placeholders:
       runtime_user: ${spring.datasource.username}
       runtime_user_host: ${ERP_DB_RUNTIME_USER_HOST:%}
@@ -85,3 +85,8 @@ management:
         # Phase 2, Section 8.4: ready means the database is reachable and migrations have applied.
         readiness:
           include: readinessState,db
+
+# [PROVISIONAL] purchasing tolerances, change in the external config file when the business confirms them.
+erp.purchase:
+  over-receipt-percent: ${ERP_PURCHASE_OVER_RECEIPT_PERCENT:5}
+  price-tolerance-percent: ${ERP_PURCHASE_PRICE_TOLERANCE_PERCENT:0}
