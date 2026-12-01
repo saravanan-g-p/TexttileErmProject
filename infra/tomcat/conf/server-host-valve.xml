@@ -1,0 +1,5 @@
+<!--
+  Add this line inside the <Host name="localhost" ...> element of $CATALINA_BASE/conf/server.xml,
+  next to the existing AccessLogValve. It reads conf/Catalina/localhost/rewrite.config.
+-->
+<Valve className="org.apache.catalina.valves.rewrite.RewriteValve" />

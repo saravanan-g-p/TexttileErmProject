@@ -39,6 +39,8 @@
     <spring-cloud.version>2026.0.0</spring-cloud.version>
     <!-- Integration tests need Docker (Testcontainers). Set -DskipITs to run unit tests only. -->
     <skipITs>false</skipITs>
+    <!-- Service packaging: jar, or war with -Ptomcat (each service pom). -->
+    <erp.packaging>jar</erp.packaging>
   </properties>
 
   <dependencyManagement>

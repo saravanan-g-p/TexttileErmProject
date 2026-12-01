@@ -9,6 +9,7 @@ This repository holds Release 1, built phase by phase from the approved designs:
 - Platform for the local run (config, events, numbering, sign-in): [docs/adr/0004-platform-local-run-events-sign-in.md](docs/adr/0004-platform-local-run-events-sign-in.md).
 
 **Run it on one PC:** [docs/local-development.md](docs/local-development.md).
+**Deploy on Tomcat 11:** [docs/tomcat-deployment.md](docs/tomcat-deployment.md).
 
 ## What is here
 
@@ -21,10 +22,12 @@ This repository holds Release 1, built phase by phase from the approved designs:
 | `Java/services/*` | `master-data-service`, `purchase-service`, `inventory-sales-service`, `finance-reporting-service` (decision A1) |
 | `Angular/` | Angular 22 workspace with Native Federation: `shell` host and `pos` remote |
 | `infra/mysql/` | Schema and user provisioning template used by both Compose and the integration tests |
+| `infra/tomcat/` | Build scripts and Tomcat settings for the WAR deployment |
 | `docker-compose.yml` | MySQL, the four services, the gateway and the web front end |
 
-Business tables arrive one vertical slice at a time, following the Phase 3 Flyway plan (Section 9.1). So far:
-legal entities, tax registrations and locations in `master-data-service`.
+Release 1 covers sign-in and access, organisation, catalog and prices, vendors, purchasing (orders, receipts with
+QC, invoices with three-way match, returns, debit notes), inventory (stock ledger, adjustments, transfers),
+manufacturing, the POS (bills, returns, credit notes, day close), vendor payments, voucher export and reports.
 
 ## APIs so far
 
