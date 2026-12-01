@@ -1,0 +1,130 @@
+<div class="erp-page">
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="day-date">Business date</label>
+      <input
+        id="day-date"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="date"
+        (ngModelChange)="load()"
+      />
+    </div>
+    @if (day(); as d) {
+      <erp-status [value]="d.status" />
+      @if (d.closedAt) {
+        <span class="erp-muted">Closed {{ d.closedAt | erpDateTime }}</span>
+      }
+    }
+  </div>
+
+  @if (day(); as d) {
+    <div class="erp-stats">
+      <div class="erp-card erp-stat">
+        <span class="erp-eyebrow">Bills</span><span class="erp-stat-value">{{ d.billCount }}</span>
+      </div>
+      <div class="erp-card erp-stat">
+        <span class="erp-eyebrow">Net sales</span
+        ><span class="erp-stat-value">{{ d.netSales | money }}</span>
+      </div>
+      <div class="erp-card erp-stat">
+        <span class="erp-eyebrow">Returns</span
+        ><span class="erp-stat-value">{{ d.returns | money }}</span>
+      </div>
+      <div class="erp-card erp-stat">
+        <span class="erp-eyebrow">Cash expected in drawer</span
+        ><span class="erp-stat-value">{{ d.cashInHand | money }}</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="erp-card">
+        <div class="erp-card-header"><h2>Sales</h2></div>
+        <dl class="erp-card-body rows">
+          <div>
+            <dt>Gross sales</dt>
+            <dd>{{ d.grossSales | money }}</dd>
+          </div>
+          <div>
+            <dt>Discounts</dt>
+            <dd>−{{ d.discounts | money }}</dd>
+          </div>
+          <div>
+            <dt>Round off</dt>
+            <dd>{{ d.roundOff | money }}</dd>
+          </div>
+          <div class="strong">
+            <dt>Net sales</dt>
+            <dd>{{ d.netSales | money }}</dd>
+          </div>
+          <div>
+            <dt>Cancelled bills</dt>
+            <dd>{{ d.cancelledCount }}</dd>
+          </div>
+          <div>
+            <dt>Returns ({{ d.returnCount }})</dt>
+            <dd>{{ d.returns | money }}</dd>
+          </div>
+          <div>
+            <dt>Refunded in cash</dt>
+            <dd>{{ d.cashRefunds | money }}</dd>
+          </div>
+          <div>
+            <dt>Credit notes issued</dt>
+            <dd>{{ d.creditNotesIssued | money }}</dd>
+          </div>
+        </dl>
+      </div>
+      <div class="erp-card">
+        <div class="erp-card-header"><h2>Takings by method</h2></div>
+        <dl class="erp-card-body rows">
+          @for (p of d.payments; track p.methodCode) {
+            <div>
+              <dt>{{ p.methodCode | humanize }}</dt>
+              <dd>{{ p.amount | money }}</dd>
+            </div>
+          } @empty {
+            <div>
+              <dt class="erp-muted">No payments yet</dt>
+              <dd></dd>
+            </div>
+          }
+          <div class="strong">
+            <dt>Cash expected (cash taken less cash refunds and change)</dt>
+            <dd>{{ d.cashInHand | money }}</dd>
+          </div>
+        </dl>
+        @if (canClose()) {
+          <div class="erp-card-body count">
+            <div class="erp-field">
+              <label for="day-counted">Cash counted in the drawer</label>
+              <input
+                id="day-counted"
+                class="erp-input erp-input-num"
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="counted"
+              />
+            </div>
+            @if (difference(); as diff) {
+              <p [class.short]="diff < 0" [class.over]="diff > 0">
+                {{ diff < 0 ? 'Short by' : 'Over by' }} {{ (diff < 0 ? -diff : diff) | money }}
+              </p>
+            } @else if (counted !== null) {
+              <p class="over">Matches.</p>
+            }
+            <button
+              type="button"
+              class="erp-btn erp-btn-primary"
+              [disabled]="busy()"
+              (click)="close()"
+            >
+              Close the day
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

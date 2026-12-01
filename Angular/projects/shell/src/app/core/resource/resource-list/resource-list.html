@@ -1,0 +1,65 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">{{ def.eyebrow }}</p>
+      <h1>{{ def.title }}</h1>
+    </div>
+    @if (!def.readOnly && session.has(def.managePermission)) {
+      <a class="erp-btn erp-btn-primary" [routerLink]="[def.route, 'new']"
+        >New {{ def.singular }}</a
+      >
+    }
+  </header>
+
+  @if (def.filters?.length) {
+    <div class="erp-toolbar">
+      @for (f of def.filters; track f.key) {
+        <div class="erp-field">
+          <label [for]="'filter-' + f.key">{{ f.label }}</label>
+          @switch (f.type) {
+            @case ('search') {
+              <input
+                class="erp-input"
+                type="search"
+                [id]="'filter-' + f.key"
+                placeholder="Code or name"
+                (input)="filter(f.key, $any($event.target).value)"
+              />
+            }
+            @case ('select') {
+              <select
+                class="erp-select"
+                [id]="'filter-' + f.key"
+                (change)="filter(f.key, $any($event.target).value)"
+              >
+                <option value="">All</option>
+                @for (o of f.options; track o.value) {
+                  <option [value]="o.value">{{ o.label }}</option>
+                }
+              </select>
+            }
+            @case ('lookup') {
+              <erp-lookup
+                [inputId]="'filter-' + f.key"
+                [source]="sources.get(f.key)!"
+                (picked)="filter(f.key, $event?.id ?? null)"
+              />
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <div class="erp-card">
+    <erp-data-table
+      [columns]="def.columns"
+      [rows]="rows()"
+      [loading]="loading()"
+      [page]="page()"
+      [clickable]="!def.readOnly"
+      (rowClick)="open($event)"
+      (pageChange)="goTo($event)"
+    />
+  </div>
+</section>

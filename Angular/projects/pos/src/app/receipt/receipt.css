@@ -1,0 +1,76 @@
+.receipt {
+  display: grid;
+  gap: var(--erp-space-3);
+  width: min(100%, 360px);
+  padding: var(--erp-space-4);
+  border: 1px dashed var(--erp-color-border-strong);
+  background: var(--erp-color-surface);
+  font-size: var(--erp-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+header {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+
+.cancelled {
+  color: var(--erp-color-danger);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td {
+  padding: var(--erp-space-1) 0;
+  border-bottom: 1px dotted var(--erp-color-border);
+  vertical-align: top;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sub {
+  color: var(--erp-color-text-muted);
+  font-size: var(--erp-text-xs);
+}
+
+dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+}
+
+dd {
+  margin: 0;
+}
+
+.total {
+  font-size: var(--erp-text-lg);
+  font-weight: var(--erp-weight-semibold);
+}
+
+footer {
+  color: var(--erp-color-text-muted);
+  text-align: center;
+}
+
+@media print {
+  .receipt {
+    width: 72mm;
+    padding: 0;
+    border: 0;
+    color: #000;
+    font-size: 11px;
+  }
+}

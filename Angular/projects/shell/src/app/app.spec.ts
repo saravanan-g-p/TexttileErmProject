@@ -1,37 +1,52 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { App } from './app';
+import { storeTestSession } from '../../../../shared/erp/testing/session-fixture';
 import { FEDERATION_MANIFEST, RUNTIME_CONFIG } from './core/config/config-tokens';
+import { Layout } from './layout/layout';
 
-describe('App shell', () => {
-  async function render(manifest: Record<string, string>) {
+describe('Signed-in layout', () => {
+  async function render(permissions: string[], manifest: Record<string, string>) {
+    storeTestSession(permissions);
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [Layout],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: RUNTIME_CONFIG, useValue: { apiBaseUrl: '/api', environmentName: 'Local' } },
         { provide: FEDERATION_MANIFEST, useValue: manifest },
       ],
     }).compileComponents();
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Layout);
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url.endsWith('/master-data/v1/locations'))
+      .flush({ items: [], page: 0, size: 200, totalItems: 0, totalPages: 0 });
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
 
+  const links = (element: HTMLElement) =>
+    Array.from(element.querySelectorAll('nav.sidenav a')).map((a) => a.textContent?.trim());
+
   it('shows the environment name so staff can tell test from production', async () => {
-    const element = await render({});
+    const element = await render([], {});
     expect(element.querySelector('[data-testid="environment"]')?.textContent?.trim()).toBe('Local');
   });
 
-  it('lists a module in navigation only when its remote is deployed', async () => {
-    const withPos = await render({ pos: '/remotes/pos/remoteEntry.json' });
-    const links = Array.from(withPos.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Home', 'Point of sale']);
+  it('lists only the screens the user may open', async () => {
+    const element = await render(['purchase.order.manage'], {});
+    expect(links(element)).toContain('Purchase orders');
+    expect(links(element)).not.toContain('Stock on hand');
+    expect(links(element)).not.toContain('Vendor balances');
   });
 
-  it('hides modules that are not in the manifest', async () => {
-    const element = await render({});
-    const links = Array.from(element.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Home']);
+  it('lists the point of sale only when its remote is deployed', async () => {
+    expect(links(await render(['pos.bill.create'], {}))).not.toContain('Point of sale');
+    TestBed.resetTestingModule();
+    expect(
+      links(await render(['pos.bill.create'], { pos: '/remotes/pos/remoteEntry.json' })),
+    ).toContain('Point of sale');
   });
 });

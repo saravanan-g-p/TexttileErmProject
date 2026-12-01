@@ -15,3 +15,5 @@ Angular/coverage/
 *.iml
 .DS_Store
 Thumbs.db
+Java/logs/
+infra/tomcat/out/

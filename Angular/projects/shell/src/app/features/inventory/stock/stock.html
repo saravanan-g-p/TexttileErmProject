@@ -1,0 +1,48 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Inventory</p>
+      <h1>Stock on hand</h1>
+    </div>
+  </header>
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="stock-site">Site</label>
+      <erp-lookup
+        inputId="stock-site"
+        [source]="sites"
+        placeholder="All sites"
+        [(ngModel)]="filters.locationId"
+        (ngModelChange)="refresh()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="stock-q">Search</label>
+      <input
+        id="stock-q"
+        class="erp-input"
+        type="search"
+        placeholder="SKU, product or label"
+        [(ngModel)]="filters.q"
+        (ngModelChange)="refresh()"
+      />
+    </div>
+    <label class="erp-check">
+      <input type="checkbox" [(ngModel)]="filters.includeZero" (ngModelChange)="refresh()" />
+      Show items with zero stock
+    </label>
+  </div>
+  <div class="erp-card">
+    <erp-data-table
+      [columns]="columns"
+      [rows]="rows()"
+      [loading]="loading()"
+      [page]="page()"
+      [clickable]="true"
+      emptyText="No stock matches."
+      (rowClick)="open($event)"
+      (pageChange)="refresh($event)"
+    />
+  </div>
+  <p class="erp-hint">Open a row to see its movements.</p>
+</section>

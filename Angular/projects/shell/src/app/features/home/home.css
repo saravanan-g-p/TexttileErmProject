@@ -1,65 +1,65 @@
 :host {
-  display: grid;
-  gap: var(--erp-space-5);
-  max-width: 960px;
+  display: block;
 }
 
-.intro {
+.tasks {
   display: grid;
   gap: var(--erp-space-2);
-}
-
-h1 {
-  font-size: var(--erp-text-2xl);
-  letter-spacing: -0.02em;
-}
-
-.lead {
-  color: var(--erp-color-text-muted);
-}
-
-.modules {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--erp-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.module {
+.tasks a {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-3);
+  color: var(--erp-color-text);
+  text-decoration: none;
+}
+
+.tasks a:hover .count,
+.tasks a:focus-visible .count {
+  background: var(--erp-color-primary);
+  color: var(--erp-color-on-primary);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 var(--erp-space-2);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-color-primary-subtle);
+  color: var(--erp-color-primary);
+  font-weight: var(--erp-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.groups {
+  display: grid;
+  gap: var(--erp-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.group {
+  padding: var(--erp-space-4) var(--erp-space-5);
+}
+
+.group ul {
   display: grid;
   gap: var(--erp-space-2);
-  height: 100%;
-  padding: var(--erp-space-5);
-  background: var(--erp-color-surface);
-  border: 1px solid var(--erp-color-border);
-  border-radius: var(--erp-radius-lg);
-  box-shadow: var(--erp-shadow-sm);
-  color: inherit;
+  margin: var(--erp-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group a {
+  color: var(--erp-color-primary);
   text-decoration: none;
-  transition:
-    border-color var(--erp-duration-fast) var(--erp-ease-standard),
-    box-shadow var(--erp-duration-fast) var(--erp-ease-standard);
 }
 
-.module:hover {
-  border-color: var(--erp-color-primary);
-  box-shadow: var(--erp-shadow-md);
-}
-
-.module-label {
-  font-weight: var(--erp-weight-semibold);
-}
-
-.module-description {
-  color: var(--erp-color-text-muted);
-  font-size: var(--erp-text-sm);
-}
-
-.empty {
-  padding: var(--erp-space-5);
-  border: 1px dashed var(--erp-color-border-strong);
-  border-radius: var(--erp-radius-lg);
-  color: var(--erp-color-text-muted);
+.group a:hover {
+  text-decoration: underline;
 }

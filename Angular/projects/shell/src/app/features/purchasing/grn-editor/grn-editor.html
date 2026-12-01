@@ -1,0 +1,361 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/purchasing/grns">Goods receipts</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? (id ? 'Draft receipt' : 'Receive goods') }}</h1>
+        @if (doc.record(); as grn) {
+          <erp-status [value]="grn.status" />
+          @if (grn.status === 'DRAFT') {
+            <erp-status [value]="'QC_' + grn.qcStatus" />
+          }
+        }
+      </div>
+    </div>
+    @if (doc.record(); as grn) {
+      <div class="erp-actions">
+        @if (grn.status === 'DRAFT' && canPost()) {
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy() || grn.qcStatus !== 'RECORDED'"
+            (click)="post()"
+          >
+            Post to stock
+          </button>
+          <button
+            type="button"
+            class="erp-btn erp-btn-danger"
+            [disabled]="doc.busy()"
+            (click)="cancel()"
+          >
+            Cancel
+          </button>
+        }
+        @if (grn.status === 'POSTED') {
+          <a class="erp-btn" routerLink="/purchasing/returns/new" [queryParams]="{ grnId: grn.id }"
+            >Return to vendor</a
+          >
+          <a
+            class="erp-btn erp-btn-primary"
+            routerLink="/purchasing/invoices/new"
+            [queryParams]="{ vendorId: grn.vendorId }"
+            >Enter invoice</a
+          >
+        }
+      </div>
+    }
+  </header>
+
+  @if (order(); as o) {
+    <div class="erp-alert erp-alert-info">
+      Receiving against order {{ o.number }} from {{ o.vendorName }}. Only lines still pending are
+      listed.
+    </div>
+  }
+
+  <div class="erp-card">
+    <div class="erp-card-body erp-grid">
+      <div class="erp-field">
+        <label for="grn-vendor">Vendor</label>
+        <erp-lookup
+          inputId="grn-vendor"
+          [source]="vendors"
+          [(ngModel)]="head.vendorId"
+          [disabled]="!editable() || !!order() || !!doc.record()?.orderId"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="grn-site">Received at</label>
+        <erp-lookup
+          inputId="grn-site"
+          [source]="sites"
+          [(ngModel)]="head.locationId"
+          [disabled]="!editable() || !!order() || !!doc.record()?.orderId"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="grn-date">Received on</label>
+        <input
+          id="grn-date"
+          class="erp-input"
+          type="date"
+          [(ngModel)]="head.receivedDate"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="grn-docno">Vendor challan / invoice no.</label>
+        <input
+          id="grn-docno"
+          class="erp-input"
+          maxlength="50"
+          [(ngModel)]="head.vendorDocumentNo"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="grn-docdate">Vendor document date</label>
+        <input
+          id="grn-docdate"
+          class="erp-input"
+          type="date"
+          [(ngModel)]="head.vendorDocumentDate"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="grn-freight">Freight</label>
+        <input
+          id="grn-freight"
+          class="erp-input erp-input-num"
+          type="number"
+          min="0"
+          step="0.01"
+          [(ngModel)]="head.freight"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="grn-other">Other charges</label>
+        <input
+          id="grn-other"
+          class="erp-input erp-input-num"
+          type="number"
+          min="0"
+          step="0.01"
+          [(ngModel)]="head.otherCharges"
+          [disabled]="!editable()"
+        />
+      </div>
+      <div class="erp-field erp-grid-wide">
+        <label for="grn-remarks">Remarks</label>
+        <input
+          id="grn-remarks"
+          class="erp-input"
+          maxlength="500"
+          [(ngModel)]="head.remarks"
+          [disabled]="!editable()"
+        />
+      </div>
+    </div>
+  </div>
+
+  @if (editable()) {
+    <div class="erp-card">
+      <div class="erp-card-header"><h2>Items received</h2></div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Received</th>
+              <th scope="col" class="erp-num">Unit price</th>
+              <th scope="col" class="erp-num">Quantity</th>
+              <th scope="col"><span class="erp-visually-hidden">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of lines(); track $index; let i = $index) {
+              <tr>
+                <td class="erp-line-item">
+                  {{ line.label }}
+                  @if (line.pending !== null) {
+                    <div class="erp-hint">
+                      Pending on order: {{ line.pending | qty }} {{ line.uom }}
+                    </div>
+                  }
+                </td>
+                <td>
+                  @if (line.tracking === 'NONE') {
+                    <input
+                      class="erp-input erp-input-num"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      [attr.aria-label]="'Quantity of ' + line.label"
+                      [(ngModel)]="line.quantity"
+                    />
+                  } @else {
+                    <input
+                      class="erp-input"
+                      [attr.aria-label]="unitHint(line)"
+                      [placeholder]="unitHint(line)"
+                      [(ngModel)]="line.units"
+                    />
+                    <div class="erp-hint">{{ unitHint(line) }}</div>
+                  }
+                </td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [attr.aria-label]="'Unit price of ' + line.label"
+                    [(ngModel)]="line.unitPrice"
+                  />
+                </td>
+                <td class="erp-num">
+                  @if (received(line); as q) {
+                    {{ q | qty }} {{ line.uom }}
+                  } @else {
+                    <span class="erp-muted">–</span>
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-ghost erp-btn-sm"
+                    (click)="remove(i)"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+            @if (!order() && !doc.record()?.orderId) {
+              <tr>
+                <td colspan="5">
+                  <label class="erp-visually-hidden" for="grn-add">Add item</label>
+                  @for (k of [pickerKey()]; track k) {
+                    <erp-lookup
+                      inputId="grn-add"
+                      placeholder="Add item: search SKU or product"
+                      [source]="variants"
+                      (picked)="add($event)"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="erp-doc-totals">
+        <span
+          >Goods value <strong>{{ value() | money }}</strong></span
+        >
+      </div>
+    </div>
+    <div class="erp-actions">
+      <button
+        type="button"
+        class="erp-btn erp-btn-primary"
+        [disabled]="doc.busy() || !lines().length"
+        (click)="save()"
+      >
+        {{ id ? 'Save changes' : 'Save receipt' }}
+      </button>
+      <a class="erp-btn erp-btn-ghost" routerLink="/purchasing/grns">Back to list</a>
+    </div>
+  }
+
+  @if (doc.record(); as grn) {
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h2>{{ grn.status === 'DRAFT' ? 'Quality check' : 'Received and accepted' }}</h2>
+        @if (grn.status === 'DRAFT' && canQc()) {
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy()"
+            (click)="recordQc()"
+          >
+            Record QC
+          </button>
+        }
+      </div>
+      @if (grn.status === 'DRAFT') {
+        <p class="erp-card-body erp-hint">
+          Everything is accepted unless you enter a rejection. Tick a roll, piece or lot to reject
+          it whole.
+        </p>
+      }
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Received</th>
+              <th scope="col">Rejected</th>
+              <th scope="col">Reason</th>
+              <th scope="col" class="erp-num">Accepted</th>
+              <th scope="col" class="erp-num">Landed cost</th>
+              <th scope="col" class="erp-num">Invoiced</th>
+              <th scope="col" class="erp-num">Returned</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of grn.lines; track l.id) {
+              @let e = entry(l.id);
+              <tr>
+                <td class="erp-line-item">
+                  <span class="erp-mono">{{ l.sku }}</span> {{ l.productName }}
+                  @if (l.units.length && grn.status !== 'DRAFT') {
+                    <div class="erp-units">
+                      @for (u of l.units; track u.id) {
+                        <span class="erp-unit-chip" [class.is-rejected]="!u.accepted"
+                          >{{ u.lotNumber ?? '#' + u.seq }} · {{ u.quantity | qty }}</span
+                        >
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="erp-num">{{ l.receivedQuantity | qty }} {{ l.stockUom }}</td>
+                <td>
+                  @if (grn.status === 'DRAFT' && canQc()) {
+                    @if (l.units.length) {
+                      <div class="erp-units">
+                        @for (u of l.units; track u.id) {
+                          <label
+                            class="erp-unit-chip"
+                            [class.is-rejected]="e.rejectedUnits.has(u.id)"
+                          >
+                            <input
+                              type="checkbox"
+                              [checked]="e.rejectedUnits.has(u.id)"
+                              (change)="toggleUnit(l.id, u.id, $any($event.target).checked)"
+                            />
+                            {{ u.lotNumber ?? '#' + u.seq }} · {{ u.quantity | qty }}
+                          </label>
+                        }
+                      </div>
+                    } @else {
+                      <input
+                        class="erp-input erp-input-num"
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [attr.aria-label]="'Rejected quantity of ' + l.sku"
+                        [(ngModel)]="e.rejectedQuantity"
+                      />
+                    }
+                  } @else {
+                    {{ l.rejectedQuantity | qty }}
+                  }
+                </td>
+                <td>
+                  @if (grn.status === 'DRAFT' && canQc()) {
+                    <input
+                      class="erp-input"
+                      maxlength="200"
+                      [attr.aria-label]="'Rejection reason for ' + l.sku"
+                      [(ngModel)]="e.reason"
+                    />
+                  } @else {
+                    {{ l.rejectionReason }}
+                  }
+                </td>
+                <td class="erp-num">{{ l.acceptedQuantity | qty }}</td>
+                <td class="erp-num">{{ l.landedUnitCost | money }}</td>
+                <td class="erp-num">{{ l.invoicedQuantity | qty }}</td>
+                <td class="erp-num">{{ l.returnedQuantity | qty }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

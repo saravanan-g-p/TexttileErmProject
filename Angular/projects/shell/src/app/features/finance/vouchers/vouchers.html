@@ -1,0 +1,209 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Finance</p>
+      <h1>Vouchers and export</h1>
+    </div>
+  </header>
+
+  @if (canExport()) {
+    <div class="erp-card">
+      <div class="erp-card-header"><h2>Export to accounts</h2></div>
+      <div class="erp-card-body erp-toolbar">
+        <div class="erp-field">
+          <label for="ex-from">From</label>
+          <input id="ex-from" class="erp-input" type="date" [(ngModel)]="exportForm.fromDate" />
+        </div>
+        <div class="erp-field">
+          <label for="ex-to">To</label>
+          <input id="ex-to" class="erp-input" type="date" [(ngModel)]="exportForm.toDate" />
+        </div>
+        <div class="erp-field">
+          <label for="ex-site">Site</label>
+          <erp-lookup
+            inputId="ex-site"
+            [source]="sites"
+            placeholder="All sites"
+            [(ngModel)]="exportForm.locationId"
+          />
+        </div>
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="busy()"
+          (click)="export()"
+        >
+          Export vouchers not yet exported
+        </button>
+      </div>
+      <p class="erp-card-body erp-hint">
+        Each voucher is exported once. Ledger names follow the codes set in the finance
+        configuration; agree them with your accountant.
+      </p>
+      @if (batches().length) {
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th scope="col">Batch</th>
+                <th scope="col">Period</th>
+                <th scope="col" class="erp-num">Vouchers</th>
+                <th scope="col" class="erp-num">Amount</th>
+                <th scope="col">Created</th>
+                <th scope="col"><span class="erp-visually-hidden">Download</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of batches(); track b.id) {
+                <tr>
+                  <td class="erp-mono">{{ b.number }}</td>
+                  <td>{{ b.fromDate | erpDate }} – {{ b.toDate | erpDate }}</td>
+                  <td class="erp-num">{{ b.voucherCount }}</td>
+                  <td class="erp-num">{{ b.totalAmount | money }}</td>
+                  <td>{{ b.createdAt | erpDateTime }}</td>
+                  <td>
+                    <button type="button" class="erp-btn erp-btn-sm" (click)="download(b)">
+                      Download CSV
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="v-from">From</label>
+      <input
+        id="v-from"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="filters.from"
+        (ngModelChange)="load()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="v-to">To</label>
+      <input
+        id="v-to"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="filters.to"
+        (ngModelChange)="load()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="v-type">Type</label>
+      <select id="v-type" class="erp-select" [(ngModel)]="filters.type" (ngModelChange)="load()">
+        <option value="">All</option>
+        @for (t of types; track t) {
+          <option [value]="t">{{ t | humanize }}</option>
+        }
+      </select>
+    </div>
+    <div class="erp-field">
+      <label for="v-exp">Exported</label>
+      <select id="v-exp" class="erp-select" [(ngModel)]="filters.exported" (ngModelChange)="load()">
+        <option value="">All</option>
+        <option value="false">Not yet</option>
+        <option value="true">Exported</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="erp-card erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Type</th>
+          <th scope="col">Document</th>
+          <th scope="col">Site</th>
+          <th scope="col">Party</th>
+          <th scope="col">Narration</th>
+          <th scope="col" class="erp-num">Amount</th>
+          <th scope="col">Exported</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of vouchers()?.items ?? []; track v.id) {
+          <tr
+            class="clickable"
+            tabindex="0"
+            (click)="toggle(v.id)"
+            (keydown.enter)="toggle(v.id)"
+            [attr.aria-expanded]="expanded() === v.id"
+          >
+            <td>{{ v.voucherDate | erpDate }}</td>
+            <td>{{ v.voucherType | humanize }}</td>
+            <td class="erp-mono">{{ v.sourceNumber }}</td>
+            <td class="erp-mono">{{ v.locationCode }}</td>
+            <td class="erp-mono">{{ v.partyCode }}</td>
+            <td>{{ v.narration }}</td>
+            <td class="erp-num">{{ v.amount | money }}</td>
+            <td>{{ v.exportBatchId ? 'Yes' : 'No' }}</td>
+          </tr>
+          @if (expanded() === v.id) {
+            <tr>
+              <td colspan="8">
+                <table class="erp-table lines">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ledger</th>
+                      <th scope="col">Party</th>
+                      <th scope="col" class="erp-num">Debit</th>
+                      <th scope="col" class="erp-num">Credit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (l of v.lines; track l.lineNo) {
+                      <tr>
+                        <td class="erp-mono">{{ l.ledgerCode }}</td>
+                        <td class="erp-mono">{{ l.partyCode }}</td>
+                        <td class="erp-num">{{ l.debit || null | money }}</td>
+                        <td class="erp-num">{{ l.credit || null | money }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="8" class="erp-muted">No vouchers in this period.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (vouchers(); as p) {
+      @if (p.totalPages > 1) {
+        <nav class="erp-pager" aria-label="Pages">
+          <span>Page {{ p.page + 1 }} of {{ p.totalPages }}</span>
+          <span class="erp-actions">
+            <button
+              type="button"
+              class="erp-btn erp-btn-sm"
+              [disabled]="p.page === 0"
+              (click)="load(p.page - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="erp-btn erp-btn-sm"
+              [disabled]="p.page + 1 >= p.totalPages"
+              (click)="load(p.page + 1)"
+            >
+              Next
+            </button>
+          </span>
+        </nav>
+      }
+    }
+  </div>
+</section>

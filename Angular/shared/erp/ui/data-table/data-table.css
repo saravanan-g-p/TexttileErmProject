@@ -1,0 +1,10 @@
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--erp-space-2);
+}

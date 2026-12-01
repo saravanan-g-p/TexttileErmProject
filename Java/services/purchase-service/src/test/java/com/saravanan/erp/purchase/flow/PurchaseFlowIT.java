@@ -61,7 +61,7 @@ class PurchaseFlowIT {
         UUID shirt = UuidV7.generate();
         UUID silk = UuidV7.generate();
         String code = "B" + ThreadLocalRandom.current().nextInt(1_000_000);
-        send("partner.vendor.changed", Map.of("id", vendor, "code", "V" + code, "name", "Kanchi Silks", "paymentTermsDays", 45,
+        send("partner.vendor.changed", Map.of("vendorId", vendor, "code", "V" + code, "name", "Kanchi Silks", "paymentTermsDays", 45,
                 "active", true, "version", 0));
         Map<String, Object> location = new HashMap<>(Map.of("locationId", site, "code", code, "name", "Branch", "locationType", "BRANCH",
                 "siteLocationId", site, "stockHolding", true, "active", true, "version", 0));

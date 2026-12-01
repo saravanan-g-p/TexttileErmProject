@@ -51,7 +51,7 @@ class FinanceFlowIT {
         UUID site = location("F" + suffix());
         UUID vendor = UuidV7.generate();
         String vendorCode = "V" + suffix();
-        send("partner.vendor.changed", Map.of("id", vendor, "code", vendorCode, "name", "Weaver " + vendorCode, "stateCode", "33",
+        send("partner.vendor.changed", Map.of("vendorId", vendor, "code", vendorCode, "name", "Weaver " + vendorCode, "stateCode", "33",
                 "paymentTermsDays", 30, "active", true, "version", 1));
         UUID old = invoice(vendor, vendorCode, site, today.minusDays(40), today.minusDays(10), "10000", "1800", "0", "11800");
         UUID recent = invoice(vendor, vendorCode, site, today, today.plusDays(30), "5000", "0", "0", "5000");

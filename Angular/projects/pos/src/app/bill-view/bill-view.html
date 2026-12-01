@@ -1,0 +1,29 @@
+<div class="view">
+  <div class="erp-actions">
+    <a class="erp-btn erp-btn-ghost" routerLink="../">← Bills</a>
+    @if (bill(); as b) {
+      <button type="button" class="erp-btn" (click)="print()">Print receipt</button>
+      @if (canReturn()) {
+        <a class="erp-btn" routerLink="../../returns" [queryParams]="{ bill: b.number }"
+          >Return items</a
+        >
+      }
+      @if (canCancel()) {
+        <button type="button" class="erp-btn erp-btn-danger" [disabled]="busy()" (click)="cancel()">
+          Cancel bill
+        </button>
+      }
+    }
+  </div>
+  @if (bill(); as b) {
+    @if (b.cancelReason) {
+      <div class="erp-alert erp-alert-danger">Cancelled: {{ b.cancelReason }}</div>
+    }
+    @if (b.overrideReason) {
+      <div class="erp-alert erp-alert-info">Price or discount override: {{ b.overrideReason }}</div>
+    }
+    <div class="erp-print">
+      <pos-receipt [bill]="b" />
+    </div>
+  }
+</div>

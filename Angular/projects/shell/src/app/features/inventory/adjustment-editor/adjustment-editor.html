@@ -1,0 +1,235 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/inventory/adjustments">Stock adjustments</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? 'New stock adjustment' }}</h1>
+        @if (doc.record(); as a) {
+          <erp-status [value]="a.status" />
+        }
+      </div>
+    </div>
+    @if (canApprove()) {
+      <div class="erp-actions">
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy()"
+          (click)="approve()"
+        >
+          Approve
+        </button>
+        <button
+          type="button"
+          class="erp-btn erp-btn-danger"
+          [disabled]="doc.busy()"
+          (click)="reject()"
+        >
+          Reject
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (doc.record(); as a) {
+    @if (a.status === 'PENDING' && !canApprove()) {
+      <div class="erp-alert erp-alert-info">Waiting for another user with approval rights.</div>
+    }
+    <div class="erp-card">
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>Site</dt>
+          <dd class="erp-mono">{{ a.locationCode }}</dd>
+        </div>
+        <div>
+          <dt>Reason</dt>
+          <dd>{{ a.reasonCode | humanize }}</dd>
+        </div>
+        <div>
+          <dt>Requested</dt>
+          <dd>{{ a.requestedAt | erpDateTime }}</dd>
+        </div>
+        @if (a.decidedAt) {
+          <div>
+            <dt>Decided</dt>
+            <dd>{{ a.decidedAt | erpDateTime }}</dd>
+          </div>
+        }
+        <div class="erp-grid-wide">
+          <dt>Remarks</dt>
+          <dd>{{ a.remarks }}</dd>
+        </div>
+      </dl>
+      <div class="erp-table-wrap">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">SKU</th>
+              <th scope="col">Product</th>
+              <th scope="col">Unit / lot</th>
+              <th scope="col" class="erp-num">Change</th>
+              <th scope="col" class="erp-num">Unit cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of a.lines; track l.id) {
+              <tr>
+                <td class="erp-mono">{{ l.sku }}</td>
+                <td>{{ l.productName }}</td>
+                <td class="erp-mono">{{ l.label ?? l.lotNumber }}</td>
+                <td class="erp-num">
+                  {{ l.quantity > 0 ? '+' : '' }}{{ l.quantity | qty }} {{ l.stockUom }}
+                </td>
+                <td class="erp-num">{{ l.unitCost | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (!id) {
+    <div class="erp-card">
+      <div class="erp-card-body erp-grid">
+        <div class="erp-field">
+          <label for="adj-site">Site</label>
+          <erp-lookup
+            inputId="adj-site"
+            [source]="sites"
+            [(ngModel)]="head.locationId"
+            [disabled]="lines().length > 0"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="adj-reason">Reason</label>
+          <select
+            id="adj-reason"
+            class="erp-select"
+            [(ngModel)]="head.reasonCode"
+            (ngModelChange)="reasonChanged()"
+          >
+            @for (r of reasons; track r.value) {
+              <option [value]="r.value">{{ r.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="erp-field erp-grid-wide">
+          <label for="adj-remarks">Remarks</label>
+          <input id="adj-remarks" class="erp-input" maxlength="500" [(ngModel)]="head.remarks" />
+        </div>
+      </div>
+    </div>
+
+    <div class="erp-card">
+      <div class="erp-card-header"><h2>Items</h2></div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Change</th>
+              <th scope="col">Quantity</th>
+              <th scope="col" class="erp-num">Unit cost</th>
+              <th scope="col"><span class="erp-visually-hidden">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lines(); track l.key) {
+              <tr>
+                <td class="erp-line-item">
+                  {{ l.label }}
+                  <div class="erp-hint">{{ l.tracking | humanize }} · {{ l.uom }}</div>
+                </td>
+                <td>
+                  <select
+                    class="erp-select"
+                    [attr.aria-label]="'Change for ' + l.label"
+                    [(ngModel)]="l.direction"
+                    [disabled]="head.reasonCode === 'OPENING_STOCK'"
+                  >
+                    <option value="ADD">Add</option>
+                    <option value="REMOVE">Reduce</option>
+                  </select>
+                </td>
+                <td>
+                  @if (l.tracking === 'NONE') {
+                    <input
+                      class="erp-input erp-input-num"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      [attr.aria-label]="'Quantity of ' + l.label"
+                      [(ngModel)]="l.quantity"
+                    />
+                  } @else if (l.direction === 'ADD') {
+                    <input
+                      class="erp-input"
+                      [placeholder]="hint(l)"
+                      [attr.aria-label]="hint(l)"
+                      [(ngModel)]="l.units"
+                    />
+                    <div class="erp-hint">{{ hint(l) }}</div>
+                  } @else {
+                    <erp-unit-picker
+                      [locationId]="head.locationId"
+                      [variantId]="l.variantId"
+                      [allowCut]="l.tracking === 'ROLL'"
+                      (selection)="l.picked = $event"
+                    />
+                  }
+                </td>
+                <td class="erp-num">
+                  @if (l.direction === 'ADD') {
+                    <input
+                      class="erp-input erp-input-num"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      [attr.aria-label]="'Unit cost of ' + l.label"
+                      [(ngModel)]="l.unitCost"
+                    />
+                  } @else {
+                    <span class="erp-hint">at average cost</span>
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-ghost erp-btn-sm"
+                    (click)="remove(l.key)"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+            <tr>
+              <td colspan="5">
+                <label class="erp-visually-hidden" for="adj-add">Add item</label>
+                @for (k of [pickerKey()]; track k) {
+                  <erp-lookup
+                    inputId="adj-add"
+                    placeholder="Add item: search SKU or product"
+                    [source]="variants"
+                    (picked)="add($event)"
+                  />
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    @if (canCreate()) {
+      <div class="erp-actions">
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy() || !lines().length || !head.locationId"
+          (click)="save()"
+        >
+          Send for approval
+        </button>
+      </div>
+    }
+  }
+</section>

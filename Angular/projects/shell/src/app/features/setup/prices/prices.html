@@ -1,0 +1,98 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Catalog</p>
+      <h1>Prices</h1>
+    </div>
+  </header>
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="price-q">Search</label>
+      <input
+        id="price-q"
+        class="erp-input"
+        type="search"
+        placeholder="SKU or product"
+        (input)="search($any($event.target).value)"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="price-site">Site</label>
+      <erp-lookup
+        inputId="price-site"
+        [source]="sites"
+        placeholder="All sites (base price)"
+        (picked)="site($event?.id ?? null)"
+      />
+    </div>
+  </div>
+  <div class="erp-card erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th scope="col">SKU</th>
+          <th scope="col">Product</th>
+          <th scope="col">Size · colour</th>
+          <th scope="col" class="erp-num">MRP</th>
+          <th scope="col" class="erp-num">Base price</th>
+          <th scope="col" class="erp-num">Site price</th>
+          <th scope="col" class="erp-num">Selling at</th>
+          <th scope="col"><span class="erp-visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.variantId) {
+          <tr>
+            <td class="erp-mono">{{ r.sku }}</td>
+            <td>{{ r.productName }}</td>
+            <td>{{ r.sizeCode }} {{ r.colourCode }}</td>
+            <td class="erp-num">{{ r.mrp | money }}</td>
+            <td class="erp-num">
+              {{ r.basePrice | money }}
+              @if (r.baseEffectiveFrom) {
+                <span class="erp-hint">from {{ r.baseEffectiveFrom | erpDate }}</span>
+              }
+            </td>
+            <td class="erp-num">{{ r.locationPrice | money }}</td>
+            <td class="erp-num">{{ r.effectivePrice | money }}</td>
+            <td>
+              @if (canManage) {
+                <button type="button" class="erp-btn erp-btn-sm" (click)="set(r)">Set price</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (loading()) {
+      <div class="erp-empty">Loading…</div>
+    } @else if (rows().length === 0) {
+      <div class="erp-empty">No products match.</div>
+    }
+    @if (page(); as p) {
+      @if (p.totalPages > 1) {
+        <nav class="erp-pager" aria-label="Pages">
+          <span>Page {{ p.page + 1 }} of {{ p.totalPages }}</span>
+          <span class="erp-actions">
+            <button
+              type="button"
+              class="erp-btn erp-btn-sm"
+              [disabled]="p.page === 0"
+              (click)="goTo(p.page - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="erp-btn erp-btn-sm"
+              [disabled]="p.page + 1 >= p.totalPages"
+              (click)="goTo(p.page + 1)"
+            >
+              Next
+            </button>
+          </span>
+        </nav>
+      }
+    }
+  </div>
+</section>

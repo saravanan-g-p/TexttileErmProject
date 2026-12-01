@@ -1,0 +1,76 @@
+@let b = bill();
+<article class="receipt" aria-label="Receipt">
+  <header>
+    <strong>{{ b.locationCode }}</strong>
+    <span>Bill {{ b.number }}</span>
+    <span>{{ b.createdAt | erpDateTime }}</span>
+    @if (b.customerName) {
+      <span>{{ b.customerName }} · {{ b.customerPhone }}</span>
+    }
+    @if (b.status === 'CANCELLED') {
+      <strong class="cancelled">CANCELLED</strong>
+    }
+  </header>
+  <table>
+    <tbody>
+      @for (l of b.lines; track l.id) {
+        <tr>
+          <td>
+            {{ l.description }}
+            <div class="sub">
+              {{ l.sku }}
+              @if (l.label) {
+                · {{ l.label }}
+              }
+              · {{ l.quantity | qty }} {{ l.stockUom }} × {{ l.unitPrice | money }}
+            </div>
+            @if (l.discountAmount > 0) {
+              <div class="sub">Discount {{ l.discountAmount | money }}</div>
+            }
+          </td>
+          <td class="num">{{ l.netAmount | money }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <dl>
+    <div>
+      <dt>Gross</dt>
+      <dd>{{ b.grossAmount | money }}</dd>
+    </div>
+    @if (b.discountAmount > 0) {
+      <div>
+        <dt>Discount</dt>
+        <dd>−{{ b.discountAmount | money }}</dd>
+      </div>
+    }
+    @if (b.roundOff !== 0) {
+      <div>
+        <dt>Round off</dt>
+        <dd>{{ b.roundOff | money }}</dd>
+      </div>
+    }
+    <div class="total">
+      <dt>Total</dt>
+      <dd>{{ b.total | money }}</dd>
+    </div>
+    @for (p of b.payments; track $index) {
+      <div>
+        <dt>
+          {{ p.methodCode | humanize }}
+          @if (p.reference) {
+            ({{ p.reference }})
+          }
+        </dt>
+        <dd>{{ p.amount | money }}</dd>
+      </div>
+    }
+    @if (b.changeGiven > 0) {
+      <div>
+        <dt>Change</dt>
+        <dd>{{ b.changeGiven | money }}</dd>
+      </div>
+    }
+  </dl>
+  <footer>Prices include taxes. Thank you.</footer>
+</article>

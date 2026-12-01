@@ -1,0 +1,184 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/purchasing/returns">Purchase returns</a></p>
+      <h1>{{ doc.record()?.number ?? 'Return to vendor' }}</h1>
+    </div>
+  </header>
+
+  @if (doc.record(); as r) {
+    <div class="erp-card">
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>Vendor</dt>
+          <dd>{{ r.vendorName }}</dd>
+        </div>
+        <div>
+          <dt>GRN</dt>
+          <dd>
+            <a class="erp-mono" [routerLink]="['/purchasing/grns', r.grnId]">{{ r.grnNumber }}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>{{ r.returnDate | erpDate }}</dd>
+        </div>
+        <div>
+          <dt>Value</dt>
+          <dd>{{ r.totalValue | money }}</dd>
+        </div>
+        <div>
+          <dt>Debit note</dt>
+          <dd>
+            @if (r.debitNoteId) {
+              <a class="erp-mono" [routerLink]="['/purchasing/debit-notes', r.debitNoteId]">{{
+                r.debitNoteNumber
+              }}</a>
+            }
+          </dd>
+        </div>
+        <div class="erp-grid-wide">
+          <dt>Reason</dt>
+          <dd>{{ r.reason }}</dd>
+        </div>
+      </dl>
+      <div class="erp-table-wrap">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">SKU</th>
+              <th scope="col" class="erp-num">Quantity</th>
+              <th scope="col" class="erp-num">Unit price</th>
+              <th scope="col" class="erp-num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of r.lines; track l.id) {
+              <tr>
+                <td class="erp-mono">{{ l.sku }}</td>
+                <td class="erp-num">{{ l.quantity | qty }}</td>
+                <td class="erp-num">{{ l.unitPrice | money }}</td>
+                <td class="erp-num">{{ l.amount | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (!id) {
+    <div class="erp-card">
+      <div class="erp-card-body erp-grid">
+        <div class="erp-field">
+          <label for="ret-grn">Goods receipt</label>
+          <erp-lookup
+            inputId="ret-grn"
+            [source]="grns"
+            placeholder="Search GRN number"
+            [ngModel]="grn()?.id ?? null"
+            (ngModelChange)="pickGrn($event)"
+          />
+        </div>
+        @if (grn(); as g) {
+          <div class="erp-field">
+            <span class="erp-label">Vendor</span>
+            <span>{{ g.vendorName }}</span>
+          </div>
+        }
+        <div class="erp-field erp-grid-wide">
+          <label for="ret-reason">Reason</label>
+          <input
+            id="ret-reason"
+            class="erp-input"
+            maxlength="200"
+            required
+            [(ngModel)]="form.reason"
+          />
+        </div>
+        <div class="erp-field">
+          <label for="ret-tax">Tax on the debit note</label>
+          <input
+            id="ret-tax"
+            class="erp-input erp-input-num"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="form.taxAmount"
+          />
+        </div>
+      </div>
+    </div>
+
+    @if (grn()) {
+      <div class="erp-card">
+        <div class="erp-card-header"><h2>Rejected goods</h2></div>
+        <div class="erp-table-wrap">
+          <table class="erp-table erp-lines">
+            <thead>
+              <tr>
+                <th scope="col"><span class="erp-visually-hidden">Return</span></th>
+                <th scope="col">Item</th>
+                <th scope="col" class="erp-num">Rejected, not returned</th>
+                <th scope="col" class="erp-num">Return</th>
+                <th scope="col" class="erp-num">Unit price</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of items(); track i.key) {
+                <tr>
+                  <td>
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Return ' + i.label"
+                      [(ngModel)]="i.include"
+                    />
+                  </td>
+                  <td>{{ i.label }}</td>
+                  <td class="erp-num">{{ i.max | qty }} {{ i.uom }}</td>
+                  <td class="erp-num">
+                    @if (i.grnUnitId) {
+                      whole
+                    } @else {
+                      <input
+                        class="erp-input erp-input-num"
+                        type="number"
+                        min="0"
+                        [max]="i.max"
+                        step="0.001"
+                        [attr.aria-label]="'Quantity to return of ' + i.label"
+                        [(ngModel)]="i.quantity"
+                        [disabled]="!i.include"
+                      />
+                    }
+                  </td>
+                  <td class="erp-num">{{ i.unitPrice | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (!items().length) {
+            <div class="erp-empty">
+              Nothing on this receipt was rejected, or it has all been returned.
+            </div>
+          }
+        </div>
+        <div class="erp-doc-totals">
+          <span
+            >Return value <strong>{{ value() | money }}</strong></span
+          >
+        </div>
+      </div>
+      @if (canManage()) {
+        <div class="erp-actions">
+          <button
+            type="button"
+            class="erp-btn erp-btn-primary"
+            [disabled]="doc.busy() || !form.reason || !items().length"
+            (click)="save()"
+          >
+            Post return
+          </button>
+        </div>
+      }
+    }
+  }
+</section>

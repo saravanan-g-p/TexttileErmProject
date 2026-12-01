@@ -1,0 +1,260 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow"><a routerLink="/inventory/transfers">Stock transfers</a></p>
+      <div class="erp-doc-head">
+        <h1>{{ doc.record()?.number ?? 'New transfer' }}</h1>
+        @if (doc.record(); as t) {
+          <erp-status [value]="t.status" />
+        }
+      </div>
+    </div>
+    <div class="erp-actions">
+      @if (canDispatch()) {
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy()"
+          (click)="dispatch()"
+        >
+          Dispatch
+        </button>
+      }
+      @if (canReceive()) {
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy()"
+          (click)="receive()"
+        >
+          Receive
+        </button>
+      }
+      @if (canCancel()) {
+        <button
+          type="button"
+          class="erp-btn erp-btn-danger"
+          [disabled]="doc.busy()"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (doc.record(); as t) {
+    <div class="erp-card">
+      <dl class="erp-card-body erp-dl">
+        <div>
+          <dt>From</dt>
+          <dd class="erp-mono">{{ t.fromCode }}</dd>
+        </div>
+        <div>
+          <dt>To</dt>
+          <dd class="erp-mono">{{ t.toCode }}</dd>
+        </div>
+        <div>
+          <dt>Requested</dt>
+          <dd>{{ t.requestedAt | erpDateTime }}</dd>
+        </div>
+        <div>
+          <dt>Dispatched</dt>
+          <dd>{{ t.dispatchedAt | erpDateTime }}</dd>
+        </div>
+        <div>
+          <dt>Received</dt>
+          <dd>{{ t.receivedAt | erpDateTime }}</dd>
+        </div>
+        <div class="erp-grid-wide">
+          <dt>Remarks</dt>
+          <dd>{{ t.remarks }}</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h2>
+          {{ canDispatch() ? 'Pick what you send' : canReceive() ? 'Enter what arrived' : 'Items' }}
+        </h2>
+      </div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Requested</th>
+              <th scope="col" class="erp-num">Dispatched</th>
+              <th scope="col" class="erp-num">Received</th>
+              <th scope="col" class="erp-num">Shortage</th>
+              @if (canDispatch() || canReceive()) {
+                <th scope="col">{{ canDispatch() ? 'Send' : 'Arrived' }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of t.lines; track l.id) {
+              <tr>
+                <td class="erp-line-item">
+                  <span class="erp-mono">{{ l.sku }}</span> {{ l.productName }}
+                  @if (l.units.length && !canReceive()) {
+                    <div class="erp-units">
+                      @for (u of l.units; track u.stockUnitId) {
+                        <span class="erp-unit-chip"
+                          >{{ u.label }} · {{ u.quantity | qty }}
+                          @if (u.cutFromUnitId) {
+                            (cut)
+                          }
+                        </span>
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="erp-num">{{ l.requestedQuantity | qty }} {{ l.stockUom }}</td>
+                <td class="erp-num">{{ l.dispatchedQuantity | qty }}</td>
+                <td class="erp-num">{{ l.receivedQuantity | qty }}</td>
+                <td class="erp-num">{{ l.shortageQuantity | qty }}</td>
+                @if (canDispatch()) {
+                  <td>
+                    @if (l.trackingMode === 'NONE') {
+                      <input
+                        class="erp-input erp-input-num"
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [attr.aria-label]="'Quantity to send of ' + l.sku"
+                        [(ngModel)]="w(l.id).quantity"
+                      />
+                    } @else {
+                      <erp-unit-picker
+                        [locationId]="t.fromLocationId"
+                        [variantId]="l.variantId"
+                        [allowCut]="l.trackingMode === 'ROLL'"
+                        (selection)="w(l.id).picked = $event"
+                      />
+                    }
+                  </td>
+                }
+                @if (canReceive()) {
+                  <td>
+                    @if (l.units.length) {
+                      <div class="erp-units">
+                        @for (u of l.units; track u.stockUnitId) {
+                          <label class="erp-unit-chip">
+                            <span class="erp-mono">{{ u.label }}</span>
+                            <input
+                              class="erp-input erp-input-num"
+                              type="number"
+                              min="0"
+                              step="0.001"
+                              [max]="u.quantity"
+                              [attr.aria-label]="'Received of ' + u.label"
+                              [ngModel]="w(l.id).received.get(u.stockUnitId)"
+                              (ngModelChange)="setReceived(l.id, u.stockUnitId, $event)"
+                            />
+                            / {{ u.quantity | qty }}
+                          </label>
+                        }
+                      </div>
+                    } @else if (l.dispatchedQuantity > 0) {
+                      <input
+                        class="erp-input erp-input-num"
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [attr.aria-label]="'Received quantity of ' + l.sku"
+                        [(ngModel)]="w(l.id).quantity"
+                      />
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (!id) {
+    <div class="erp-card">
+      <div class="erp-card-body erp-grid">
+        <div class="erp-field">
+          <label for="tr-from">From site</label>
+          <erp-lookup inputId="tr-from" [source]="sites" [(ngModel)]="head.fromLocationId" />
+        </div>
+        <div class="erp-field">
+          <label for="tr-to">To site</label>
+          <erp-lookup inputId="tr-to" [source]="sites" [(ngModel)]="head.toLocationId" />
+        </div>
+        <div class="erp-field erp-grid-wide">
+          <label for="tr-remarks">Remarks</label>
+          <input id="tr-remarks" class="erp-input" maxlength="500" [(ngModel)]="head.remarks" />
+        </div>
+      </div>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-header"><h2>Items requested</h2></div>
+      <div class="erp-table-wrap">
+        <table class="erp-table erp-lines">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col" class="erp-num">Quantity</th>
+              <th scope="col"><span class="erp-visually-hidden">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lines(); track l.variantId; let i = $index) {
+              <tr>
+                <td class="erp-line-item">{{ l.label }}</td>
+                <td class="erp-num">
+                  <input
+                    class="erp-input erp-input-num"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    [attr.aria-label]="'Quantity of ' + l.label"
+                    [(ngModel)]="l.quantity"
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="erp-btn erp-btn-ghost erp-btn-sm"
+                    (click)="remove(i)"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+            <tr>
+              <td colspan="3">
+                <label class="erp-visually-hidden" for="tr-add">Add item</label>
+                @for (k of [pickerKey()]; track k) {
+                  <erp-lookup
+                    inputId="tr-add"
+                    placeholder="Add item: search SKU or product"
+                    [source]="variants"
+                    (picked)="add($event)"
+                  />
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    @if (session.has('inventory.transfer.manage')) {
+      <div class="erp-actions">
+        <button
+          type="button"
+          class="erp-btn erp-btn-primary"
+          [disabled]="doc.busy() || !lines().length || !head.toLocationId"
+          (click)="save()"
+        >
+          Request transfer
+        </button>
+      </div>
+    }
+  }
+</section>

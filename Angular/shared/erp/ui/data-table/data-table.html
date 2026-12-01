@@ -1,0 +1,60 @@
+<div class="erp-table-wrap">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        @for (column of columns(); track column.key) {
+          <th scope="col" [class.erp-num]="numeric(column)">{{ column.label }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of safeRows(); track $index) {
+        <tr
+          [class.erp-row-link]="clickable()"
+          [attr.tabindex]="clickable() ? 0 : null"
+          (click)="open(row)"
+          (keydown.enter)="open(row)"
+        >
+          @for (column of columns(); track column.key) {
+            @switch (column.type) {
+              @case ('status') {
+                <td><erp-status [value]="status(row, column)" /></td>
+              }
+              @case ('mono') {
+                <td class="erp-mono">{{ text(row, column) }}</td>
+              }
+              @default {
+                <td [class.erp-num]="numeric(column)">{{ text(row, column) }}</td>
+              }
+            }
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+  @if (loading()) {
+    <div class="erp-empty state"><span class="erp-spinner" aria-hidden="true"></span> Loading…</div>
+  } @else if (safeRows().length === 0) {
+    <div class="erp-empty">{{ emptyText() }}</div>
+  }
+</div>
+@if (page(); as p) {
+  @if (p.totalPages > 1) {
+    <nav class="erp-pager" aria-label="Pages">
+      <span>Page {{ p.page + 1 }} of {{ p.totalPages }} · {{ p.totalItems }} records</span>
+      <span class="erp-actions">
+        <button type="button" class="erp-btn erp-btn-sm" [disabled]="p.page === 0" (click)="pageChange.emit(p.page - 1)">
+          Previous
+        </button>
+        <button
+          type="button"
+          class="erp-btn erp-btn-sm"
+          [disabled]="p.page + 1 >= p.totalPages"
+          (click)="pageChange.emit(p.page + 1)"
+        >
+          Next
+        </button>
+      </span>
+    </nav>
+  }
+}

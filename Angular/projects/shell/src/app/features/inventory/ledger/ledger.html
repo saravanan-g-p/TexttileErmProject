@@ -1,0 +1,72 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Inventory</p>
+      <h1>Stock ledger</h1>
+    </div>
+  </header>
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="ledger-item">Item</label>
+      <erp-lookup
+        inputId="ledger-item"
+        [source]="variants"
+        placeholder="All items"
+        [ngModel]="filters.variantId"
+        (ngModelChange)="variantPicked($event)"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="ledger-site">Site</label>
+      <erp-lookup
+        inputId="ledger-site"
+        [source]="sites"
+        placeholder="All sites"
+        [(ngModel)]="filters.locationId"
+        (ngModelChange)="refresh()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="ledger-from">From</label>
+      <input
+        id="ledger-from"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="filters.from"
+        (ngModelChange)="refresh()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="ledger-to">To</label>
+      <input
+        id="ledger-to"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="filters.to"
+        (ngModelChange)="refresh()"
+      />
+    </div>
+  </div>
+  @if (filters.stockUnitId) {
+    <div class="erp-alert erp-alert-info">
+      Showing one roll / piece / lot only.
+      <button
+        type="button"
+        class="erp-btn erp-btn-sm erp-btn-ghost"
+        (click)="filters.stockUnitId = null; refresh()"
+      >
+        Show all units
+      </button>
+    </div>
+  }
+  <div class="erp-card">
+    <erp-data-table
+      [columns]="columns"
+      [rows]="rows()"
+      [loading]="loading()"
+      [page]="page()"
+      emptyText="No movements in this period."
+      (pageChange)="refresh($event)"
+    />
+  </div>
+</section>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Web app (ROOT context): send browser routes such as /purchasing/orders/123 to index.html. -->
+<Context>
+  <Valve className="org.apache.catalina.valves.rewrite.RewriteValve" />
+</Context>

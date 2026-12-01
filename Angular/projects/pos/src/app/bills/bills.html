@@ -1,0 +1,46 @@
+<div class="erp-page">
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="bills-from">From</label>
+      <input
+        id="bills-from"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="filters.from"
+        (ngModelChange)="load()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="bills-to">To</label>
+      <input
+        id="bills-to"
+        class="erp-input"
+        type="date"
+        [(ngModel)]="filters.to"
+        (ngModelChange)="load()"
+      />
+    </div>
+    <div class="erp-field">
+      <label for="bills-q">Bill number or customer</label>
+      <input
+        id="bills-q"
+        class="erp-input"
+        type="search"
+        [(ngModel)]="filters.q"
+        (ngModelChange)="load()"
+      />
+    </div>
+  </div>
+  <div class="erp-card">
+    <erp-data-table
+      [columns]="columns"
+      [rows]="page()?.items ?? []"
+      [loading]="loading()"
+      [page]="page()"
+      [clickable]="true"
+      emptyText="No bills on these days."
+      (rowClick)="open($event)"
+      (pageChange)="load($event)"
+    />
+  </div>
+</div>

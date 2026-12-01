@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover,
+.clickable:focus-visible {
+  background: var(--erp-color-surface-muted);
+}
+
+.lines {
+  background: var(--erp-color-surface);
+}

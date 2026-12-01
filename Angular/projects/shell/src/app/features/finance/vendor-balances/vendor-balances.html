@@ -1,0 +1,37 @@
+<section class="erp-page">
+  <header class="erp-page-header">
+    <div>
+      <p class="erp-eyebrow">Finance</p>
+      <h1>Vendor balances</h1>
+    </div>
+  </header>
+  <div class="erp-toolbar">
+    <div class="erp-field">
+      <label for="vb-q">Search</label>
+      <input
+        id="vb-q"
+        class="erp-input"
+        type="search"
+        placeholder="Code or name"
+        [(ngModel)]="filters.q"
+        (ngModelChange)="refresh()"
+      />
+    </div>
+    <label class="erp-check">
+      <input type="checkbox" [(ngModel)]="filters.outstandingOnly" (ngModelChange)="refresh()" />
+      Only vendors with a balance
+    </label>
+  </div>
+  <div class="erp-card">
+    <erp-data-table
+      [columns]="columns"
+      [rows]="rows()"
+      [loading]="loading()"
+      [page]="page()"
+      [clickable]="true"
+      emptyText="No vendor balances."
+      (rowClick)="open($event)"
+      (pageChange)="refresh($event)"
+    />
+  </div>
+</section>

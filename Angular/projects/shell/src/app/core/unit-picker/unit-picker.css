@@ -1,0 +1,13 @@
+.picker {
+  display: grid;
+  gap: var(--erp-space-2);
+  min-width: 280px;
+}
+
+.cut {
+  width: 80px;
+  padding: 0 var(--erp-space-1);
+  border: 1px solid var(--erp-color-border-strong);
+  border-radius: var(--erp-radius-sm);
+  font: inherit;
+}
